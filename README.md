@@ -1,14 +1,14 @@
 # manpages-darwin-zh
 
-macOS（Darwin）手册页的简体中文翻译，主要是系统调用和 C 库函数。
+macOS 手册页的简体中文翻译，主要是系统调用和 C 库函数。
 
 原文取自 [Apple OSS Distributions](https://github.com/apple-oss-distributions)，对应
-macOS 26.5。这些页面大多源自 BSD，但描述的是 Darwin 的行为，不一定适用于
+macOS 26.5。页面大多源自 BSD，但描述的是 Darwin 的行为，不一定适用于
 FreeBSD 等系统，更不适用于 Linux。Linux 用户请使用
 [manpages-zh](https://github.com/man-pages-zh/manpages-zh)。
 
 > 译文由 AI 翻译 (Gemini 4 Hydrogen
-> High)，经脚本检查格式，并做过部分人工校对，可能有错。<br>
+> High)，经脚本检查格式，并做过部分人工校对，可能有误。<br>
 > 涉及返回值、错误条件等细节时，请以英文原文为准。
 
 ## 安装
@@ -38,9 +38,15 @@ FreeBSD 等系统，更不适用于 Linux。Linux 用户请使用
 
 路径要写两次，因为 macOS 的 `man` 在指定章节时（例如 `man 3 getline`）取最后一个匹配，不指定时（例如 `man getline`）取第一个。第二次末尾的 `/` 不可省略，否则会被当作重复路径忽略。
 
-或者，你也可以指定别名 `zhman`，保留 `man` 以便查看原文。
+查看原文可以使用：
 
-1. 将下面两行添加到 `~/.zshrc`：
+```sh
+MANPATH= man 3 getline
+```
+
+或者，你也可以指定别名 `zhman`。保留 `man` 以便查看原文。
+
+1. 编辑 `~/.zshrc`：
 
    ```sh
    manzh=~/.local/share/manpages-darwin-zh
@@ -62,21 +68,13 @@ cd ~/.local/share/manpages-darwin-zh
 uv run tools/manzh.py half
 ```
 
-然后把 `~/.zshrc` 里的第一行改成：
+然后编辑 `~/.zshrc`：
 
 ```sh
 manzh=~/.local/share/manpages-darwin-zh/half
 ```
 
 更新译文后需要重新生成一次。
-
-### 查看英文原文
-
-```sh
-MANPATH= man 3 getline
-```
-
-系统调用和 C 库函数的英文页面随 Xcode 或 Command Line Tools 提供。
 
 ### 更新
 
@@ -88,7 +86,7 @@ git -C ~/.local/share/manpages-darwin-zh pull
 
 删除 `~/.zshrc` 里的那两行，然后删除 `~/.local/share/manpages-darwin-zh` 目录。
 
-### 中文显示为 `<?>` 或乱码
+### 中文显示乱码问题
 
 `man` 需要 UTF-8 区域设置。运行 `locale`，如果 `LC_CTYPE` 不是以 `UTF-8` 结尾，在 `~/.zshrc` 里添加：
 
