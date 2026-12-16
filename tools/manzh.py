@@ -278,8 +278,52 @@ def link(page: Page) -> list[str]:
     return []
 
 
+def to_half_width(text: str) -> str:
+    """Replace full-width commas and full stops outside comments and literal blocks."""
+    head, body = split_page(text)
+    lines = []
+    literal = False
+    for line in body.splitlines():
+        literal = literal or bool(re.match(r"\.Bd .*-(?:literal|unfilled)", line))
+        if not literal and not line.startswith('.\\"'):
+            line = re.sub(r"，(?=.)", ", ", line).replace("，", ",")
+            # mandoc spaces sentences evenly only when each starts a new line,
+            # which a macro line cannot do.
+            gap = " " if line.startswith(".") else "\n"
+            line = re.sub(r"。(?=[^）)”’」])", f".{gap}", line).replace("。", ".")
+        lines.append(line)
+        literal = literal and not line.startswith(".Ed")
+    return head + "\n".join(lines) + "\n"
+
+
+def half(page: Page) -> list[str]:
+    """Generate the half-width edition of a page and its aliases under half/.
+
+    The full-width page stays the only source: a half-width comma or full stop
+    cannot be told apart from one that belongs to code, so there is no way back.
+    """
+    source = ROOT / page.name
+    if not source.exists():
+        return ["not translated"]
+    target = ROOT / "half" / page.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    text = to_half_width(source.read_text())
+    target.write_text(text)
+    for alias in source.parent.iterdir():
+        copy = target.parent / alias.name
+        if alias.is_symlink() and alias.resolve() == source and not copy.is_symlink():
+            copy.symlink_to(target.name)
+    return check((ROOT / "en" / page.name).read_text(), text)
+
+
 def main() -> None:
-    commands = {"fetch": fetch, "translate": translate, "check": recheck, "link": link}
+    commands = {
+        "fetch": fetch,
+        "translate": translate,
+        "check": recheck,
+        "link": link,
+        "half": half,
+    }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=commands)
     parser.add_argument("pages", nargs="*", help="such as man3/getline.3; default: all")
