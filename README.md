@@ -28,7 +28,7 @@ FreeBSD 等系统，更不适用于 Linux。Linux 用户请使用
    export MANPATH="$manzh::$manzh/"
    ```
 
-3. 打开新的终端窗口，试一下：
+3. 试一下：
 
    ```sh
    man 3 getline
@@ -37,6 +37,21 @@ FreeBSD 等系统，更不适用于 Linux。Linux 用户请使用
 没有翻译的页面仍显示系统自带的英文版。
 
 路径要写两次，因为 macOS 的 `man` 在指定章节时（例如 `man 3 getline`）取最后一个匹配，不指定时（例如 `man getline`）取第一个。第二次末尾的 `/` 不可省略，否则会被当作重复路径忽略。
+
+或者，你也可以指定别名 `zhman`，保留 `man` 以便查看原文。
+
+1. 将下面两行添加到 `~/.zshrc`：
+
+   ```sh
+   manzh=~/.local/share/manpages-darwin-zh
+   alias zhman='MANPATH="$manzh::$manzh/" man'
+   ```
+
+2. 试一下：
+
+   ```sh
+   zhman 3 getline
+   ```
 
 ### 使用半角标点（可选）
 
