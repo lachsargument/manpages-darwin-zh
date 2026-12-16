@@ -1,0 +1,148 @@
+.\" Copyright (c) 2009 David Schultz <das@FreeBSD.org>
+.\" All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\" $FreeBSD: src/lib/libc/stdio/getline.3,v 1.5 2012/03/29 05:02:12 eadler Exp $
+.\"
+.\" Simplified Chinese translation of Libc/stdio/FreeBSD/getline.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd November 30, 2010
+.Dt GETLINE 3
+.Os
+.Sh NAME
+.Nm getdelim ,
+.Nm getline
+.Nd 从流中获取一行
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In stdio.h
+.Ft ssize_t
+.Fn getdelim "char ** restrict linep" "size_t * restrict linecapp" "int delimiter" " FILE * restrict stream"
+.Ft ssize_t
+.Fn getline "char ** restrict linep" "size_t * restrict linecapp" " FILE * restrict stream"
+.Sh DESCRIPTION
+.Fn getdelim
+函数从
+.Fa stream
+中读取以字符
+.Fa delimiter
+分隔的一行。
+.Fn getline
+函数等价于将换行符作为分隔符的
+.Fn getdelim
+函数。
+除非到达文件末尾，
+否则分隔符也会作为该行的一部分包含在内。
+.Pp
+调用方可在
+.Fa *linep
+中提供指向由 malloc 分配的缓冲区的指针，
+并在
+.Fa *linecapp
+中提供该缓冲区的容量。
+这些函数会根据需要扩展缓冲区，
+如同通过
+.Fn realloc
+进行扩展一样。
+如果
+.Fa linep
+指向一个
+.Dv NULL
+指针，
+则会分配一个新的缓冲区。
+无论哪种情况，
+.Fa *linep
+和
+.Fa *linecapp
+都会相应更新。
+.Sh RETURN VALUES
+.Fn getdelim
+和
+.Fn getline
+函数返回写入的字符数，
+不包括结尾的
+.Dv NUL
+字符。
+如果发生错误，
+或到达文件末尾，
+则返回 \-1。
+.Sh EXAMPLES
+以下代码片段从文件中读取各行，
+并将其写入标准输出。
+使用
+.Fn fwrite
+函数，
+以防行中包含嵌入的
+.Dv NUL
+字符。
+.Bd -literal -offset indent
+char *line = NULL;
+size_t linecap = 0;
+ssize_t linelen;
+while ((linelen = getline(&line, &linecap, fp)) > 0)
+	fwrite(line, linelen, 1, stdout);
+.Ed
+.Sh ERRORS
+在以下情况下，
+这些函数可能会失败：
+.Bl -tag -width Er
+.It Bq Er EINVAL
+.Fa linep
+或
+.Fa linecapp
+为
+.Dv NULL
+值。
+.It Bq Er EOVERFLOW
+在前
+.Dv SSIZE_MAX
+个字符中未找到分隔符。
+.El
+.Pp
+这些函数也可能因
+.Fn fgets
+和
+.Fn malloc
+所规定的任何错误而失败。
+.Sh SEE ALSO
+.Xr fgetln 3 ,
+.Xr fgets 3 ,
+.Xr malloc 3
+.Sh STANDARDS
+.Fn getdelim
+和
+.Fn getline
+函数符合
+.St -p1003.1-2008
+标准。
+.Sh HISTORY
+这些例程首次出现于
+.Fx 8.0
+中。
+.Sh BUGS
+没有
+.Fn getdelim
+或
+.Fn getline
+的宽字符版本。

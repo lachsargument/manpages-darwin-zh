@@ -1,0 +1,117 @@
+.\" Copyright (c) 1990, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" Chris Torek and the American National Standards Committee X3,
+.\" on Information Processing Systems.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)fread.3	8.2 (Berkeley) 3/8/94
+.\" $FreeBSD: src/lib/libc/stdio/fread.3,v 1.10 2007/01/09 00:28:06 imp Exp $
+.\"
+.\" Simplified Chinese translation of Libc/stdio/FreeBSD/fread.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd March 8, 1994
+.Dt FREAD 3
+.Os
+.Sh NAME
+.Nm fread ,
+.Nm fwrite
+.Nd 二进制流输入/输出
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In stdio.h
+.Ft size_t
+.Fn fread "void *restrict ptr" "size_t size" "size_t nitems" \
+    "FILE *restrict stream"
+.Ft size_t
+.Fn fwrite "const void *restrict ptr" "size_t size" "size_t nitems" \
+    "FILE *restrict stream"
+.Sh DESCRIPTION
+函数
+.Fn fread
+从
+.Fa stream
+所指向的流中读取
+.Fa nitems
+个对象，
+每个对象长为
+.Fa size
+字节，
+并将其存储到由
+.Fa ptr
+指定的位置。
+.Pp
+函数
+.Fn fwrite
+将
+.Fa nitems
+个对象写入
+.Fa stream
+所指向的流中，
+每个对象长为
+.Fa size
+字节，
+这些对象从由
+.Fa ptr
+指定的位置获取。
+.Sh RETURN VALUES
+函数
+.Fn fread
+和
+.Fn fwrite
+按读取或写入的字节数推进流的文件位置指示器。
+它们返回读取或写入的对象数。
+如果发生错误，
+或者到达文件末尾，
+返回值是较少的对象计数（或零）。
+.Pp
+函数
+.Fn fread
+不区分文件末尾和错误；
+调用方必须使用
+.Xr feof 3
+和
+.Xr ferror 3
+来确定发生了哪种情况。
+函数
+.Fn fwrite
+仅当发生写入错误时，
+才返回小于
+.Fa nitems
+的值。
+.Sh SEE ALSO
+.Xr read 2 ,
+.Xr write 2
+.Sh STANDARDS
+函数
+.Fn fread
+和
+.Fn fwrite
+符合
+.St -isoC
+标准。

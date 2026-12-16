@@ -1,0 +1,95 @@
+.\"	$NetBSD: assert.3,v 1.5 1994/11/30 15:24:30 jtc Exp $
+.\"
+.\" Copyright (c) 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)assert.3	8.1 (Berkeley) 6/9/93
+.\"
+.\" Simplified Chinese translation of Libc/man/assert.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd June 9, 1993
+.Dt ASSERT 3
+.Os
+.Sh NAME
+.Nm assert
+.Nd 表达式验证宏
+.Sh SYNOPSIS
+.Fd #include <assert.h>
+.Fn assert expression
+.Sh DESCRIPTION
+.Fn assert
+宏测试给定的
+.Ar expression
+并在其为假时终止调用进程。
+此时会向
+.Em stderr
+写入一条诊断消息，
+并调用
+.Xr abort 3
+函数，
+从而实际终止程序。
+.Pp
+如果
+.Ar expression
+为真，
+.Fn assert
+宏不执行任何操作。
+.Pp
+.Fn assert
+宏在编译时可通过
+.Xr cc 1
+选项
+.Fl DNDEBUG
+予以移除。
+.Sh DIAGNOSTICS
+如果
+.Ar expression
+为假，
+则会向
+.Em stderr
+写入以下诊断消息：
+.Bd -literal -offset indent
+"assertion \e"%s\e" failed: file \e"%s\e", line %d\en", \e
+		    "expression", __FILE__, __LINE__);
+.Ed
+.Sh SEE ALSO
+.Xr cc 1 ,
+.Xr abort 3
+.Sh STANDARDS
+.Fn assert
+宏符合
+.St -ansiC
+标准。
+.Sh HISTORY
+.Nm assert
+宏出现于
+.At v6
+中。

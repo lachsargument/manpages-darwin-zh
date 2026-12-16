@@ -1,0 +1,124 @@
+.\" Copyright (c) 1990, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" Chris Torek and the American National Standards Committee X3,
+.\" on Information Processing Systems.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)fflush.3	8.1 (Berkeley) 6/4/93
+.\" $FreeBSD: src/lib/libc/stdio/fflush.3,v 1.11 2007/01/09 00:28:06 imp Exp $
+.\"
+.\" Simplified Chinese translation of Libc/stdio/FreeBSD/fflush.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd August 1, 2019
+.Dt FFLUSH 3
+.Os
+.Sh NAME
+.Nm fflush ,
+.Nm fpurge
+.Nd 刷新流
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In stdio.h
+.Ft int
+.Fn fflush "FILE *stream"
+.Ft int
+.Fn fpurge "FILE *stream"
+.Sh DESCRIPTION
+函数
+.Fn fflush
+根据带缓冲的 I/O 同步给定
+.Fa stream
+的状态。
+对于输出流或更新流，
+它通过该流的底层写函数写入所有已缓冲的数据。
+对于输入流，
+它通过该流的底层定位函数定位到当前文件位置指示器处。
+流的打开状态不受影响。
+.Pp
+如果
+.Fa stream
+参数为
+.Dv NULL ，
+.Fn fflush
+将刷新
+.Em 所有
+已打开的流。
+.Pp
+函数
+.Fn fpurge
+清除给定
+.Fa stream
+中缓冲的任何输入或输出。
+对于输出流，
+这会丢弃任何未写入的输出。
+对于输入流，
+这会丢弃从底层对象读取但尚未通过
+.Xr getc 3
+获取的任何输入；
+这包括通过
+.Xr ungetc 3
+推回的任何文本。
+.Sh RETURN VALUES
+成功完成时返回 0。
+否则，
+返回
+.Dv EOF
+并设置全局变量
+.Va errno
+以指示错误。
+.Sh ERRORS
+.Bl -tag -width Er
+.It Bq Er EBADF
+.Fa stream
+参数不是已打开的流。
+.El
+.Pp
+函数
+.Fn fflush
+还可能因例程
+.Xr write 2
+和
+.Xr lseek 2
+所指定的任何错误而失败，
+并设置
+.Va errno 。
+.Sh SEE ALSO
+.Xr write 2 ,
+.Xr fclose 3 ,
+.Xr fopen 3 ,
+.Xr lseek 2 ,
+.Xr setbuf 3
+.Sh STANDARDS
+函数
+.Fn fflush
+符合
+.St -isoC
+和
+.St -susv3
+标准。

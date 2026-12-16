@@ -1,0 +1,430 @@
+.\" Copyright (c) 2006 Apple Computer, Inc.  All rights reserved.
+.\"
+.\" @APPLE_LICENSE_HEADER_START@
+.\"
+.\" The contents of this file constitute Original Code as defined in and
+.\" are subject to the Apple Public Source License Version 1.1 (the
+.\" "License").  You may not use this file except in compliance with the
+.\" License.  Please obtain a copy of the License at
+.\" http://www.apple.com/publicsource and read it before using this file.
+.\"
+.\" This Original Code and all software distributed under the License are
+.\" distributed on an "AS IS" basis, WITHOUT WARRANTY OF ANY KIND, EITHER
+.\" EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES,
+.\" INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY,
+.\" FITNESS FOR A PARTICULAR PURPOSE OR NON-INFRINGEMENT.  Please see the
+.\" License for the specific language governing rights and limitations
+.\" under the License.
+.\"
+.\" @APPLE_LICENSE_HEADER_END@
+.\"
+.\" Simplified Chinese translation of libmalloc/man/malloc.3
+.\" Simplified Chinese translation made from tag libmalloc-812.100.31 on 2026-12-15
+.Dd Aug 13, 2008
+.Dt MALLOC 3
+.Os
+.Sh NAME
+.Nm calloc ,
+.Nm free ,
+.Nm malloc ,
+.Nm realloc ,
+.Nm reallocf ,
+.Nm valloc ,
+.Nm aligned_alloc
+.Nd 内存分配
+.Sh SYNOPSIS
+.In stdlib.h
+.Ft void *
+.Fo calloc
+.Fa "size_t count"
+.Fa "size_t size"
+.Fc
+.Ft void
+.Fo free
+.Fa "void *ptr"
+.Fc
+.Ft void *
+.Fo malloc
+.Fa "size_t size"
+.Fc
+.Ft void *
+.Fo realloc
+.Fa "void *ptr"
+.Fa "size_t size"
+.Fc
+.Ft void *
+.Fo reallocf
+.Fa "void *ptr"
+.Fa "size_t size"
+.Fc
+.Ft void *
+.Fo valloc
+.Fa "size_t size"
+.Fc
+.Ft void *
+.Fo aligned_alloc
+.Fa "size_t alignment"
+.Fa "size_t size"
+.Fc
+.Sh DESCRIPTION
+.Fn malloc ,
+.Fn calloc ,
+.Fn valloc ,
+.Fn realloc
+和
+.Fn reallocf
+函数用于分配内存。
+所分配的内存会经过对齐，
+使其可以用于任何数据类型，
+包括 AltiVec 和 SSE 相关类型。
+.Fn aligned_alloc
+函数按请求的对齐方式分配内存。
+.Fn free
+函数用于释放通过前述分配函数创建的内存分配。
+.Pp
+.Fn malloc
+函数分配
+.Fa size
+字节的内存，
+并返回指向所分配内存的指针。
+.Pp
+.Fn calloc
+函数为
+.Fa count
+个大小均为
+.Fa size
+字节的对象连续分配足够的空间，
+并返回指向所分配内存的指针。
+所分配的内存会以值为零的字节填充。
+.Pp
+.Fn valloc
+函数分配
+.Fa size
+字节的内存，
+并返回指向所分配内存的指针。
+所分配的内存按页边界对齐。
+.Pp
+.Fn aligned_alloc
+函数以
+.Fa alignment
+指定的对齐方式分配
+.Fa size
+字节的内存，
+并返回指向所分配内存的指针。
+.Pp
+.Fn realloc
+函数尝试将
+.Fa ptr
+所指向的内存分配的大小更改为
+.Fa size
+字节，
+并返回
+.Fa ptr
+的值。
+如果
+.Fa ptr
+所指向的内存分配没有足够的空间进行扩展，
+.Fn realloc
+会创建一个新的内存分配，
+将
+.Fa ptr
+所指向的旧数据尽可能多地复制到新分配的内存中，
+释放旧的内存分配，
+并返回指向新分配内存的指针。
+如果
+.Fa ptr
+为
+.Dv NULL
+值，
+则
+.Fn realloc
+等同于为
+.Fa size
+字节调用
+.Fn malloc
+函数。
+如果
+.Fa size
+为零且
+.Fa ptr
+不为
+.Dv NULL
+值，
+则会分配一个新的最小尺寸的对象，
+并释放原对象。
+在扩展通过 calloc(3) 分配的区域时，
+realloc(3) 不保证新增的内存也会被零填充。
+.Pp
+.Fn reallocf
+函数与
+.Fn realloc
+函数相同，
+不同之处在于当无法分配所请求的内存时，
+它会释放传入的指针。
+这是
+.Fx
+特有的 API，
+旨在缓解传统 realloc 编码风格在库中导致内存泄漏的问题。
+.Pp
+.Fn free
+函数释放
+.Fa ptr
+所指向的内存分配。
+如果
+.Fa ptr
+是 NULL 指针，
+则不执行任何操作。
+.Sh RETURN VALUES
+如果成功，
+.Fn calloc ,
+.Fn malloc ,
+.Fn realloc ,
+.Fn reallocf ,
+.Fn valloc
+以及
+.Fn aligned_alloc
+函数返回一个指向所分配内存的指针。
+如果发生错误，
+它们将
+.Va errno
+设置为
+.Er ENOMEM
+并返回
+.Dv NULL
+指针。
+.Pp
+此外，
+如果
+.Fa size
+不是
+.Fa alignment
+的整数倍，
+或者
+.Fa alignment
+不是至少与
+.Fn sizeof "void *"
+一样大的 2 的幂，
+则
+.Fn aligned_alloc
+将
+.Va errno
+设置为
+.Er EINVAL
+并返回
+.Dv NULL
+指针。
+.Pp
+对于
+.Fn realloc
+而言，
+如果重新分配失败，
+输入指针仍然有效。
+对于
+.Fn reallocf
+而言，
+如果重新分配失败，
+输入指针将被释放。
+.Pp
+.Fn free
+函数不返回值。
+.Sh DEBUGGING ALLOCATION ERRORS
+系统提供了多种机制来帮助调试应用程序中的分配错误。
+这些机制主要通过环境变量进行控制。
+下文记录了可识别的环境变量及其含义。
+.Sh ENVIRONMENT
+以下环境变量会改变与分配相关函数的行为。
+.Bl -tag -width ".Ev MallocStackLoggingNoCompact"
+.It Ev MallocDebugReport
+如果设置了该变量，
+则指定消息的写入位置。
+设置为 "stderr" 时将消息写入标准错误流，
+设置为 "none" 时丢弃所有消息，
+设置为 "crash" 时，
+仅针对即将导致崩溃的情况，
+将消息写入标准错误。
+未设置时，
+如果标准错误流看起来是终端，
+即 isatty(STDERR_FILENO) 返回非零值，
+则将消息写入标准错误流，
+否则丢弃这些消息。
+.It Ev MallocGuardEdges
+如果设置了该变量，
+则在每个大块前后各添加一个保护页。
+.It Ev MallocDoNotProtectPrelude
+如果设置了该变量，
+即使设置了
+.Ev MallocGuardEdges
+环境变量，
+也不在大块之前添加保护页。
+.It Ev MallocDoNotProtectPostlude
+如果设置了该变量，
+即使设置了
+.Ev MallocGuardEdges
+环境变量，
+也不在大块之后添加保护页。
+.It Ev MallocStackLogging
+设置为 1 时的默认行为是下文所述的 "lite" 模式。
+.Pp
+设置为 "lite" 时，
+仅记录当前分配的栈追踪，
+而不保留历史记录，
+以便
+.Xr leaks 1
+和
+.Xr malloc_history 1
+等工具随后可以使用它们。
+这些记录存储在内存数据结构中，
+不会写入文件系统。
+.Pp
+设置为 "full" 时，
+会将分配和释放事件，
+连同栈信息一起，
+记录到磁盘日志中，
+供分析工具随后使用。
+对于预先存在的输出目录，
+进程必须具有写入权限，
+该目录可通过 MallocStackLoggingDirectory 指定。
+.Pp
+设置为 "vm" 时，
+仅记录通过系统调用和 mach 陷阱分配的虚拟内存区域，
+例如通过
+.Xr mmap 1
+进行的分配。
+.Pp
+设置为 "malloc" 时，
+仅记录通过
+.Xr malloc 3
+及相关接口进行的分配，
+而不记录虚拟内存区域。
+.Pp
+.It Ev MallocStackLoggingNoCompact
+如果设置了该变量，
+则意味着在 "full" 模式下启用 MallocStackLogging，
+并禁用对作用于同一地址的相邻 malloc/free 事件的省略合并。
+.It Ev MallocStackLoggingDirectory
+如果设置了该变量，
+则将栈日志记录到指定的目录，
+而非保存到默认位置（/tmp）。
+.It Ev MallocScribble
+如果设置了该变量，
+则会用 0xaa 字节填充已分配的内存。
+若程序对新分配内存内容做出假设，
+这会增加其失败的可能性。
+此外，
+如果设置了该变量，
+还会用 0x55 字节填充已释放的内存。
+对于不再处于已分配状态的内存，
+若程序对其进行访问，
+这会增加其失败的可能性。
+请注意，
+由于已释放内存的内部管理方式，
+在已释放内存块的某些部分中，
+可能不会出现 0x55 模式。
+.It Ev MallocCheckHeapStart <s>
+如果设置了该变量，
+则指定在按
+.Ev MallocCheckHeapEach
+所指定的每
+.Fa <n>
+次开始定期堆检查之前，
+需要等待
+.Fa <s>
+次分配。
+如果设置了
+.Ev MallocCheckHeapStart
+而未指定
+.Ev MallocCheckHeapEach
+的值，
+则默认的检查间隔次数为 1000。
+.It Ev MallocCheckHeapEach <n>
+如果设置了该变量，
+则每执行
+.Fa <n>
+次操作对堆运行一次一致性检查。
+只有在同时设置了
+.Ev MallocCheckHeapStart
+的情况下，
+.Ev MallocCheckHeapEach
+才有意义。
+.It Ev MallocCheckHeapSleep <t>
+设置在启用了
+.Ev MallocCheckHeapStart
+且检测到堆损坏时，
+休眠（等待调试器附加）的秒数。
+默认值为 100 秒。
+将其设为零表示完全不休眠。
+将其设为负数时，
+仅在第一次检测到堆损坏时休眠，
+休眠时长为对应的正数秒。
+.It Ev MallocCheckHeapAbort <b>
+当设置了
+.Ev MallocCheckHeapStart
+且该变量被设为非零值时，
+如果检测到堆损坏，
+将调用
+.Xr abort 3
+函数，
+而不进行任何休眠。
+.It Ev MallocErrorAbort
+如果设置了该变量，
+当在
+.Xr malloc 3
+或
+.Xr free 3
+中遇到错误时，
+将调用
+.Xr abort 3
+函数，
+例如对先前已释放的指针调用
+.Xr free 3
+的情况。
+.It Ev MallocCorruptionAbort
+与
+.Ev MallocErrorAbort
+类似，
+但在内存不足的情况下不会中止，
+因此它更加实用，
+能够仅捕获导致内存损坏的错误。
+在 64 位进程上始终设置 MallocCorruptionAbort。
+.It Ev MallocZeroOnFree
+从 macOS 13、iOS 16.1 及同期版本开始，
+.Xr free 3
+会立即将许多内存块完全清零。
+这可能会使现有应用程序中
+先前未显现的错误暴露出来。
+具体而言，
+释放后读取的错误现在可能会读到零，
+而不是该分配先前的内容，
+而释放后写入的错误可能会导致
+.Xr calloc 3
+返回非零内存。
+可以将
+.Ev MallocZeroOnFree
+设置为 0 或 1，
+以显式禁用或启用此清零行为，
+从而协助诊断此类错误。
+对该环境变量的支持最终将被移除，
+正式发布的软件不应使用该变量。
+.It Ev MallocCheckZeroOnFreeCorruption
+当释放时清零行为处于启用状态时，
+可以将此环境变量设置为 1，
+让分配器执行以下检查：
+确认用于给定分配的空闲块仍然全部为零，
+且未被任何无效的释放后写入所损坏。
+如果检测到损坏，
+分配器将会中止。
+.It Ev MallocHelp
+如果设置了该变量，
+则打印分配相关函数所识别的环境变量列表，
+以及相应的简短说明。
+该列表应当与本文档相对应。
+.El
+.Sh DIAGNOSTIC MESSAGES
+.Sh SEE ALSO
+.Xr leaks 1 ,
+.Xr malloc_history 1 ,
+.Xr abort 3 ,
+.Xr malloc_size 3 ,
+.Xr malloc_zone_malloc 3 ,
+.Xr posix_memalign 3 ,
+.Xr libgmalloc 3

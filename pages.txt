@@ -1,0 +1,19 @@
+# page  project  tag  path-in-project
+# Tags come from the macos-265 release of apple-oss-distributions.
+man2/intro.2     xnu        xnu-12377.121.6        bsd/man/man2/intro.2
+man3/assert.3    Libc       Libc-1752.120.2        man/assert.3
+man3/ctype.3     Libc       Libc-1752.120.2        locale/FreeBSD/ctype.3
+man3/fclose.3    Libc       Libc-1752.120.2        stdio/FreeBSD/fclose.3
+man3/ferror.3    Libc       Libc-1752.120.2        stdio/FreeBSD/ferror.3
+man3/fflush.3    Libc       Libc-1752.120.2        stdio/FreeBSD/fflush.3
+man3/fopen.3     Libc       Libc-1752.120.2        stdio/FreeBSD/fopen.3
+man3/fread.3     Libc       Libc-1752.120.2        stdio/FreeBSD/fread.3
+man3/getline.3   Libc       Libc-1752.120.2        stdio/FreeBSD/getline.3
+man3/malloc.3    libmalloc  libmalloc-812.100.31   man/malloc.3
+man3/memcpy.3    Libc       Libc-1752.120.2        string/FreeBSD/memcpy.3
+man3/memmove.3   Libc       Libc-1752.120.2        string/FreeBSD/memmove.3
+man3/printf.3    Libc       Libc-1752.120.2        stdio/FreeBSD/printf.3
+man3/stdio.3     Libc       Libc-1752.120.2        stdio/FreeBSD/stdio.3
+man3/strerror.3  Libc       Libc-1752.120.2        string/FreeBSD/strerror.3
+man3/string.3    Libc       Libc-1752.120.2        string/FreeBSD/string.3
+man3/strtol.3    Libc       Libc-1752.120.2        stdlib/FreeBSD/strtol.3

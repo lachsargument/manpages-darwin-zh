@@ -1,0 +1,370 @@
+.\" Copyright (c) 1990, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" Chris Torek and the American National Standards Committee X3,
+.\" on Information Processing Systems.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)fopen.3	8.1 (Berkeley) 6/4/93
+.\"
+.\" Simplified Chinese translation of Libc/stdio/FreeBSD/fopen.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd September 1, 2023
+.Dt FOPEN 3
+.Os
+.Sh NAME
+.Nm fopen ,
+.Nm fdopen ,
+.Nm freopen ,
+.Nm fmemopen
+.Nd 流打开函数
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In stdio.h
+.Ft FILE *
+.Fn fopen "const char * restrict path" "const char * restrict mode"
+.Ft FILE *
+.Fn fdopen "int fildes" "const char *mode"
+.Ft FILE *
+.Fn freopen "const char *path" "const char *mode" "FILE *stream"
+.Ft FILE *
+.Fn fmemopen "void * restrict buf" "size_t size" "const char * restrict mode"
+.Sh DESCRIPTION
+.Fn fopen
+函数打开名称为
+.Fa path
+所指字符串的文件，
+并为其关联一个流。
+.Pp
+参数
+.Fa mode
+指向一个以下列字母之一开头的字符串：
+.Bl -tag -width indent
+.It Dq Li r
+为读取而打开。
+流定位于文件开头。
+如果文件不存在则失败。
+.It Dq Li w
+为写入而打开。
+流定位于文件开头。
+如果文件存在，
+则将其截断为零长度；
+如果文件不存在，
+则创建该文件。
+.It Dq Li a
+为写入而打开。
+流定位于文件末尾。
+无论期间是否有
+.Xr fseek 3
+或类似操作，
+后续对该文件的写入都将始终落在当时的文件末尾。
+如果文件不存在，
+则创建该文件。
+.El
+.Pp
+在
+.Dq Li r ,
+.Dq Li w
+或
+.Dq Li a
+之后加上可选的
+.Dq Li +
+会以读写模式打开文件。
+在
+.Dq Li w
+或
+.Dq Li w+
+之后加上可选的
+.Dq Li x
+会使
+.Fn fopen
+调用在文件已存在时失败。
+在上述内容之后加上可选的
+.Dq Li e
+会使
+.Fn fopen
+调用在底层文件描述符上设置
+.Dv FD_CLOEXEC
+标志。
+.Pp
+.Fa mode
+字符串还可以在
+.Dq Li +
+或第一个字母之后包含
+.Dq Li b
+字母。
+这严格用于与
+.St -isoC
+兼容，
+并且仅对
+.Fn fmemopen
+有效；
+否则
+.Dq Li b
+将被忽略。
+.Pp
+任何创建的文件都将具有
+.Do Dv S_IRUSR
+\&|
+.Dv S_IWUSR
+\&|
+.Dv S_IRGRP
+\&|
+.Dv S_IWGRP
+\&|
+.Dv S_IROTH
+\&|
+.Dv S_IWOTH Dc
+.Pq Li 0666
+模式，
+并受进程的 umask 值修改（如
+.Xr umask 2
+所述）。
+.Pp
+在读写流上可以按任意顺序混用读和写操作，
+而不需要像以前版本的
+.Em stdio
+那样在中间执行定位。
+然而，
+这在其他系统上不可移植；
+.St -isoC
+和
+.St -p1003.1
+都要求在输出和输入之间插入一个文件定位函数，
+除非输入操作遇到了文件末尾。
+.Pp
+.Fn fdopen
+函数将流与现有的文件描述符
+.Fa fildes
+关联。
+流的模式必须与该文件描述符的模式兼容。
+.Dq Li x
+模式选项将被忽略。
+如果存在
+.Dq Li e
+模式选项，
+则设置
+.Dv FD_CLOEXEC
+标志，
+否则该标志保持不变。
+当通过
+.Xr fclose 3
+关闭该流时，
+.Fa fildes
+也会被关闭。
+.Pp
+.Fn freopen
+函数打开名称为
+.Fa path
+所指字符串的文件，
+并将
+.Fa stream
+指向的流与之关联。
+原来的流（如果存在）会被关闭。
+.Fa mode
+参数的用法与在
+.Fn fopen
+函数中完全相同。
+.Pp
+当
+.Fa path
+参数为
+.Dv NULL
+时，
+.Fn freopen
+会尝试使用新模式重新打开与
+.Fa stream
+关联的文件。
+新模式必须与最初打开该流时使用的模式兼容：
+为读取而打开的流只能重新以读取模式打开，
+为写入而打开的流只能重新以写入模式打开，
+而为读写而打开的流可以以任意模式重新打开。
+在此上下文中，
+.Dq Li x
+模式选项没有意义。
+.Pp
+.Fn freopen
+函数的主要用途是更改与标准文本流
+.Dv ( stderr , stdin ,
+或
+.Dv stdout )
+关联的文件。
+.Pp
+.Fn fmemopen
+函数将由
+.Fa buf
+和
+.Fa size
+参数指定的缓冲区与一个流关联。
+.Fa buf
+参数要么是一个空指针，
+要么指向一个长度至少为
+.Fa size
+字节的缓冲区。
+如果将空指针指定为
+.Fa buf
+参数，
+.Fn fmemopen
+会分配
+.Fa size
+字节的内存。
+当流关闭时，
+该缓冲区会自动释放。
+如果指定了非空指针，
+调用方保留该缓冲区的所有权，
+并负责在流关闭后将其释放。
+缓冲区可以以文本模式（默认）或二进制模式打开；
+当
+.Fa mode
+参数的第二个或第三个位置存在
+.Dq Li b
+时即为二进制模式。
+在文本模式下打开的缓冲区会确保写入操作以
+.Dv NULL
+字节结尾，
+前提是最后一次写入尚未填满整个缓冲区。
+在二进制模式下打开的缓冲区从不追加
+.Dv NULL
+字节。
+.Pp
+对已打开的流进行的输入和输出将是全缓冲的，
+除非它指向一个交互式终端设备，
+或者在环境中指定了其他类型的缓冲方式。
+有关更多详细信息，
+请参见
+.Xr setvbuf 3
+手册页。
+.Sh RETURN VALUES
+成功完成时，
+.Fn fopen ,
+.Fn fdopen ,
+.Fn freopen
+和
+.Fn fmemopen
+会返回一个
+.Tn FILE
+指针。
+否则，
+返回
+.Dv NULL
+并设置全局变量
+.Va errno
+以指示该错误。
+.Sh ERRORS
+.Bl -tag -width Er
+.It Bq Er EINVAL
+传递给
+.Fn fopen ,
+.Fn fdopen ,
+.Fn freopen
+或
+.Fn fmemopen
+的
+.Fa mode
+参数无效。
+.El
+.Pp
+.Fn fopen ,
+.Fn fdopen ,
+.Fn freopen
+和
+.Fn fmemopen
+函数还可能因例程
+.Xr malloc 3
+所指定的任何错误而设置
+.Va errno
+并失败。
+.Pp
+.Fn fopen
+函数还可能因例程
+.Xr open 2
+所指定的任何错误而设置
+.Va errno
+并失败。
+.Pp
+.Fn fdopen
+函数还可能因例程
+.Xr fcntl 2
+所指定的任何错误而设置
+.Va errno
+并失败。
+.Pp
+.Fn freopen
+函数还可能因例程
+.Xr open 2 ,
+.Xr fclose 3
+和
+.Xr fflush 3
+所指定的任何错误而设置
+.Va errno
+并失败。
+.Pp
+如果
+.Fa size
+参数为 0，
+.Fn fmemopen
+函数还可能设置
+.Va errno
+并失败。
+.Sh SEE ALSO
+.Xr open 2 ,
+.Xr fclose 3 ,
+.Xr fileno 3 ,
+.Xr fseek 3 ,
+.Xr funopen 3
+.Sh STANDARDS
+.Fn fopen
+和
+.Fn freopen
+函数符合
+.St -isoC
+标准，
+但符合
+.St -isoC-2011
+标准的
+.Dq Li x
+模式选项除外。
+.Fn fdopen
+函数符合
+.St -p1003.1-88
+标准。
+.Dq Li e
+模式选项不符合任何标准，
+但也被 glibc 支持。
+.Fn fmemopen
+函数符合
+.St -p1003.1-2008
+标准。
+.Dq Li b
+模式不符合任何标准，
+但也被 glibc 支持。
+.Sh HISTORY
+.Fn fopen
+函数首次出现在
+.At v1
+中。

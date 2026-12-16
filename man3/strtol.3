@@ -1,0 +1,262 @@
+.\" Copyright (c) 1990, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" Chris Torek and the American National Standards Committee X3,
+.\" on Information Processing Systems.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)strtol.3	8.1 (Berkeley) 6/4/93
+.\" $FreeBSD: src/lib/libc/stdlib/strtol.3,v 1.23 2007/04/10 11:17:00 ru Exp $
+.\"
+.\" Simplified Chinese translation of Libc/stdlib/FreeBSD/strtol.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd November 28, 2001
+.Dt STRTOL 3
+.Os
+.Sh NAME
+.Nm strtoimax ,
+.Nm strtol ,
+.Nm strtoll ,
+.Nm strtoq
+.Nd 将字符串值转换为
+.Vt long , "long long" , intmax_t
+或
+.Vt quad_t
+整数
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In inttypes.h
+.Ft intmax_t
+.Fo strtoimax
+.Fa "const char *restrict str"
+.Fa "char **restrict endptr"
+.Fa "int base"
+.Fc
+.In stdlib.h
+.Ft long
+.Fo strtol
+.Fa "const char *restrict str"
+.Fa "char **restrict endptr"
+.Fa "int base"
+.Fc
+.Ft long long
+.Fo strtoll
+.Fa "const char *restrict str"
+.Fa "char **restrict endptr"
+.Fa "int base"
+.Fc
+.In sys/types.h
+.In stdlib.h
+.In limits.h
+.Ft quad_t
+.Fo strtoq
+.Fa "const char *str"
+.Fa "char **endptr"
+.Fa "int base"
+.Fc
+.Sh DESCRIPTION
+.Fn strtol
+函数将
+.Fa str
+中的字符串转换为
+.Vt long
+值。
+.Fn strtoll
+函数将
+.Fa str
+中的字符串转换为
+.Vt "long long"
+值。
+.Fn strtoimax
+函数将
+.Fa str
+中的字符串转换为
+.Vt intmax_t
+值。
+.Fn strtoq
+函数将
+.Fa str
+中的字符串转换为
+.Vt quad_t
+值。
+转换根据给定的
+.Fa base
+进行，
+其值必须在 2 到 36 之间（含 2 和 36），
+或为特殊值 0。
+.Pp
+字符串可以由任意数量的空白字符（由
+.Xr isspace 3
+判定）开头，
+后跟单个可选的
+.Ql +
+或
+.Ql -
+符号。
+如果
+.Fa base
+为 0 或 16，
+则字符串随后可以包含
+.Dq Li 0x
+前缀，
+且该数字将按 16 进制读取；
+否则，
+值为 0 的
+.Fa base
+会被视为 10（十进制），
+但若下一个字符是
+.Ql 0
+则视为 8（八进制）。
+.Pp
+字符串的其余部分按常规方式转换为
+.Vt long , "long long" , intmax_t
+或
+.Vt quad_t
+值，
+在遇到第一个在给定进制下不是有效数字的字符时停止。
+（在大于 10 的进制中，
+大写或小写的字母
+.Ql A
+代表 10，
+.Ql B
+代表 11，
+以此类推，
+.Ql Z
+代表 35。）
+.Pp
+当
+.Fa endptr
+不为
+.Dv NULL
+时，
+.Fn strtol
+会将第一个无效字符的地址存入
+.Fa *endptr
+中。
+然而，
+如果字符串中根本没有任何数字，
+.Fn strtol
+会将
+.Fa str
+的原始值存入
+.Fa *endptr
+中。
+（因此，
+如果
+.Fa *str
+不为
+.Ql \e0
+而
+.Fa **endptr
+在返回时为
+.Ql \e0
+字符，
+则表明整个字符串均有效。）
+.Pp
+这些函数的扩展区域设置版本记录在
+.Xr strtol_l 3
+中。
+请参阅
+.Xr xlocale 3
+以获取更多信息。
+.Sh RETURN VALUES
+.Fn strtol ,
+.Fn strtoll ,
+.Fn strtoimax
+和
+.Fn strtoq
+函数返回转换的结果，
+除非该值发生下溢或上溢。
+如果无法执行任何转换，
+则返回 0，
+并将全局变量
+.Va errno
+设置为
+.Er EINVAL
+（后一特性并非在所有平台上都可移植）。
+如果发生上溢或下溢，
+在将
+.Va errno
+设置为
+.Er ERANGE
+的同时，
+函数返回值将按下表进行钳位。
+.Bl -column -offset indent ".Fn strtoimax" ".Dv INTMAX_MIN" ".Dv INTMAX_MAX"
+.It Sy 函数 Ta Sy 下溢 Ta Sy 上溢
+.It Fn strtol Ta Dv LONG_MIN Ta Dv LONG_MAX
+.It Fn strtoll Ta Dv LLONG_MIN Ta Dv LLONG_MAX
+.It Fn strtoimax Ta Dv INTMAX_MIN Ta Dv INTMAX_MAX
+.It Fn strtoq Ta Dv LLONG_MIN Ta Dv LLONG_MAX
+.El
+.Sh ERRORS
+.Bl -tag -width Er
+.It Bq Er EINVAL
+不支持
+.Fa base
+的值，
+或无法执行任何转换（后一特性并非在所有平台上都可移植）。
+.It Bq Er ERANGE
+给定的字符串超出范围；
+转换后的值已被钳位。
+.El
+.Sh LEGACY SYNOPSIS
+.Fd #include <stdlib.h>
+.Fd #include <limits.h>
+.Pp
+对于
+.Fn strtol
+和
+.Fn strtoll
+函数，
+.In limits.h
+是必需的。
+.Sh SEE ALSO
+.Xr atof 3 ,
+.Xr atoi 3 ,
+.Xr atol 3 ,
+.Xr strtod 3 ,
+.Xr strtol_l 3 ,
+.Xr strtoul 3 ,
+.Xr wcstol 3 ,
+.Xr compat 5
+.Sh STANDARDS
+.Fn strtol
+函数符合
+.St -isoC
+标准。
+.Fn strtoll
+和
+.Fn strtoimax
+函数符合
+.St -isoC-99
+标准。
+源自
+.Bx
+的
+.Fn strtoq
+函数已弃用。

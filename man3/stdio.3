@@ -1,0 +1,380 @@
+.\" Copyright (c) 1990, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)stdio.3	8.7 (Berkeley) 4/19/94
+.\" $FreeBSD: src/lib/libc/stdio/stdio.3,v 1.30 2009/03/04 03:38:51 das Exp $
+.\"
+.\" Simplified Chinese translation of Libc/stdio/FreeBSD/stdio.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd March 3, 2009
+.Dt STDIO 3
+.Os
+.Sh NAME
+.Nm stdio
+.Nd 标准输入/输出库函数
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In stdio.h
+.Vt FILE *stdin ;
+.Vt FILE *stdout ;
+.Vt FILE *stderr ;
+.Pp
+Note:
+The current implementation does not allow these variables
+to be evaluated at C compile/link time.
+That is, a runtime calculation must be performed, such as:
+.Bd -literal -offset indent
+#include <stdio.h>
+
+static FILE *var;
+
+int main() {
+    var = stdout;
+}
+.Ed
+.Sh DESCRIPTION
+标准
+.Tn I/O
+库提供了一个简单而高效的带缓冲流
+.Tn I/O
+接口。
+输入和输出被映射到逻辑数据流，
+物理
+.Tn I/O
+特性则被隐藏。
+相关函数和宏列于下文；
+更多信息可查阅各自的手册页。
+.Pp
+通过
+.Em 打开
+文件，
+可以将流与外部文件（它可能是物理设备）关联起来，
+这可能涉及创建新文件。
+创建已存在的文件会导致其原有内容被丢弃。
+如果文件支持定位请求（例如磁盘文件，
+而非终端），
+则与该流关联的
+.Em 文件位置指示器
+将位于文件开头（第零字节），
+除非文件以追加模式打开。
+如果使用追加模式，
+位置指示器将被置于文件末尾。
+位置指示器由后续的读取、写入和定位请求维护。
+所有输入都如同通过连续调用
+.Xr fgetc 3
+函数读取字符一样发生；
+所有输出都如同通过连续调用
+.Xr fputc 3
+函数写入所有字符一样发生。
+.Pp
+通过
+.Em 关闭
+文件，
+可将文件与流解除关联。
+在流与文件解除关联之前，
+输出流会先刷新，
+即将任何未写入的缓冲区内容传给宿主环境。
+文件关闭后，
+指向
+.Dv FILE
+对象的指针值是未确定的（垃圾值）。
+.Pp
+随后，
+同一程序或另一程序执行时可以重新打开该文件，
+并回收或修改其内容（如果它可以重新定位到开头）。
+如果 main 函数返回到其原始调用方，
+或者调用了
+.Xr exit 3
+函数，
+则在程序终止前，
+所有打开的文件都会关闭，
+因此所有输出流都会被刷新。
+其他程序终止方式可能无法正确关闭文件，
+从而导致缓冲的输出丢失。
+特别是，
+.Xr _exit 2
+不会刷新 stdio 文件。
+因信号导致的退出也不会刷新。
+按照 POSIX 的要求，
+.Xr abort 3
+会刷新缓冲区，
+尽管以前的实现并非如此。
+.Pp
+本实现不区分
+.Dq 文本
+流和
+.Dq 二进制
+流。
+实际上，
+所有流都是二进制流。
+不会执行任何转换，
+任何流上也不会出现额外的填充。
+.Pp
+在程序启动时，
+三个流已预定义且无需显式打开：
+.Bl -bullet -compact -offset indent
+.It
+.Em 标准输入
+用于读取常规输入，
+.It
+.Em 标准输出
+用于写入常规输出，以及
+.It
+.Em 标准错误
+用于写入诊断输出。
+.El
+.Dv stdin , stdout
+和
+.Dv stderr
+分别是这些流的简称。
+初始状态下，
+标准错误流是无缓冲的；
+当且仅当标准输入流和标准输出流不指向由
+.Xr isatty 3
+函数判定的交互式或
+.Dq 终端
+设备时，
+它们才是全缓冲的。
+事实上，
+.Em 所有
+新打开的指向终端设备的流都默认为行缓冲，
+并且每当读取此类输入流时，
+指向此类流的待处理输出都会自动写入。
+注意，
+这仅适用于
+.Dq 真正的读取
+操作；
+如果读取请求可由现有的缓冲数据满足，
+则不会发生自动刷新。
+在这些情况下，
+或者在向输出终端打印部分行后要执行大量计算时，
+必须先对标准输出调用
+.Xr fflush 3
+再进行计算，
+以确保输出能够显示。
+或者，
+也可以通过
+.Xr setvbuf 3
+函数修改这些默认设置。
+.Pp
+.Nm
+库是
+.Nm libc
+库的一部分，
+C 编译器会根据需要自动加载其中的例程。
+后续手册页的
+.Tn SYNOPSIS
+部分指明了要使用的头文件、
+函数的编译器声明形式，
+以及需要关注的外部变量。
+.Pp
+以下符号均定义为宏；
+若未先使用
+.Ic #undef
+移除其当前定义，
+则不得重用这些名称：
+.Dv BUFSIZ ,
+.Dv EOF ,
+.Dv FILENAME_MAX ,
+.Dv FOPEN_MAX ,
+.Dv L_ctermid ,
+.Dv L_cuserid ,
+.Dv L_tmpnam ,
+.Dv NULL ,
+.Dv P_tmpdir ,
+.Dv SEEK_CUR ,
+.Dv SEEK_END ,
+.Dv SEEK_SET ,
+.Dv TMP_MAX ,
+.Dv clearerr ,
+.Dv clearerr_unlocked ,
+.Dv feof ,
+.Dv feof_unlocked ,
+.Dv ferror ,
+.Dv ferror_unlocked ,
+.Dv fileno ,
+.Dv fileno_unlocked ,
+.Dv fropen ,
+.Dv fwopen ,
+.Dv getc ,
+.Dv getc_unlocked ,
+.Dv getchar ,
+.Dv getchar_unlocked ,
+.Dv putc ,
+.Dv putc_unlocked ,
+.Dv putchar ,
+.Dv putchar_unlocked ,
+.Dv stderr ,
+.Dv stdin
+和
+.Dv stdout .
+宏函数
+.Dv clearerr ,
+.Dv clearerr_unlocked ,
+.Dv feof ,
+.Dv feof_unlocked ,
+.Dv ferror ,
+.Dv ferror_unlocked ,
+.Dv fileno ,
+.Dv fileno_unlocked ,
+.Dv getc ,
+.Dv getc_unlocked ,
+.Dv getchar ,
+.Dv getchar_unlocked ,
+.Dv putc ,
+.Dv putc_unlocked ,
+.Dv putchar ,
+和
+.Dv putchar_unlocked
+也都有对应的函数版本，
+如果显式移除了宏定义，
+就会使用这些函数版本。
+.Sh LEGACY SYNOPSIS
+可以使用 -D_NONSTD_SOURCE 标志，
+以允许在编译/链接时对 stdin、stdout 和/或 stderr 求值，
+如下所示：
+.Bd -literal -offset indent
+#include <stdio.h>
+
+static FILE *var = stdout;
+.Ed
+.Sh SEE ALSO
+.Xr close 2 ,
+.Xr open 2 ,
+.Xr read 2 ,
+.Xr write 2 ,
+.Xr compat 5
+.Sh STANDARDS
+.Nm
+库符合
+.St -isoC-99
+标准。
+.Sh LIST OF FUNCTIONS
+.Bl -column "Description"
+.It Sy "函数	说明"
+.It "asprintf	格式化输出转换"
+.It ""
+.It "clearerr	检查并重置流状态"
+.It ""
+.It "fclose	关闭流"
+.It "fdopen	流打开函数"
+.It "feof	检查并重置流状态"
+.It "ferror	检查并重置流状态"
+.It "fflush	刷新流"
+.It "fgetc	从输入流获取下一个字符或字"
+.It "fgetln	从流获取一行"
+.It "fgetpos	重新定位流"
+.It "fgets	从流获取一行"
+.It "fgetwc	从输入流获取下一个宽字符"
+.It "fgetws	从流获取一行宽字符"
+.It "fileno	检查并重置流状态"
+.It "fopen	流打开函数"
+.It "fprintf	格式化输出转换"
+.It "fpurge	刷新流"
+.It "fputc	向流输出一个字符或字"
+.It "fputs	向流输出一行"
+.It "fputwc	向流输出一个宽字符"
+.It "fputws	向流输出一行宽字符"
+.It "fread	二进制流输入/输出"
+.It "freopen	流打开函数"
+.It "fropen	打开流"
+.It "fscanf	输入格式转换"
+.It "fseek	重新定位流"
+.It "fsetpos	重新定位流"
+.It "ftell	重新定位流"
+.It "funopen	打开流"
+.It "fwide	设置/获取流的定向"
+.It "fwopen	打开流"
+.It "fwprintf	格式化宽字符输出转换"
+.It "fwrite	二进制流输入/输出"
+.It ""
+.It "getc	从输入流获取下一个字符或字"
+.It "getchar	从输入流获取下一个字符或字"
+.It "getdelim	从流获取一行"
+.It "getline	从流获取一行"
+.It "gets	从流获取一行"
+.It "getw	从输入流获取下一个字符或字"
+.It "getwc	从输入流获取下一个宽字符"
+.It "getwchar	从输入流获取下一个宽字符"
+.It ""
+.It "mkdtemp	创建唯一临时目录"
+.It "mkstemp	创建唯一临时文件"
+.It "mktemp	创建唯一临时文件"
+.It ""
+.It "perror	系统错误消息"
+.It "printf	格式化输出转换"
+.It "putc	向流输出一个字符或字"
+.It "putchar	向流输出一个字符或字"
+.It "puts	向流输出一行"
+.It "putw	向流输出一个字符或字"
+.It "putwc	向流输出一个宽字符"
+.It "putwchar	向流输出一个宽字符"
+.It ""
+.It "remove	删除目录项"
+.It "rewind	重新定位流"
+.It ""
+.It "scanf	输入格式转换"
+.It "setbuf	流缓冲操作"
+.It "setbuffer	流缓冲操作"
+.It "setlinebuf	流缓冲操作"
+.It "setvbuf	流缓冲操作"
+.It "snprintf	格式化输出转换"
+.It "sprintf	格式化输出转换"
+.It "sscanf	输入格式转换"
+.It "strerror	系统错误消息"
+.It "swprintf	格式化宽字符输出转换"
+.It "sys_errlist	系统错误消息"
+.It "sys_nerr	系统错误消息"
+.It ""
+.It "tempnam	临时文件例程"
+.It "tmpfile	临时文件例程"
+.It "tmpnam	临时文件例程"
+.It ""
+.It "ungetc	将字符退回输入流"
+.It "ungetwc	将宽字符退回输入流"
+.It ""
+.It "vasprintf	格式化输出转换"
+.It "vfprintf	格式化输出转换"
+.It "vfscanf	输入格式转换"
+.It "vfwprintf	格式化宽字符输出转换"
+.It "vprintf	格式化输出转换"
+.It "vscanf	输入格式转换"
+.It "vsnprintf	格式化输出转换"
+.It "vsprintf	格式化输出转换"
+.It "vsscanf	输入格式转换"
+.It "vswprintf	格式化宽字符输出转换"
+.It "vwprintf	格式化宽字符输出转换"
+.It ""
+.It "wprintf	格式化宽字符输出转换"
+.El
+.Sh BUGS
+对于某些其他库函数和系统函数，
+标准缓冲函数无法与它们很好地协同工作，
+尤其是
+.Xr vfork 2
+函数。

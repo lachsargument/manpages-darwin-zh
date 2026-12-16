@@ -1,0 +1,1045 @@
+.\" Copyright (c) 1990, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" Chris Torek and the American National Standards Committee X3,
+.\" on Information Processing Systems.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)printf.3	8.1 (Berkeley) 6/4/93
+.\" $FreeBSD$
+.\"
+.\" Simplified Chinese translation of Libc/stdio/FreeBSD/printf.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd December 2, 2009
+.Dt PRINTF 3
+.Os
+.Sh NAME
+.Nm printf , fprintf , sprintf , snprintf , asprintf , dprintf ,
+.Nm vprintf , vfprintf, vsprintf , vsnprintf , vasprintf, vdprintf
+.Nd 格式化输出转换
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In stdio.h
+.Ft int
+.Fn printf "const char * restrict format" ...
+.Ft int
+.Fn fprintf "FILE * restrict stream" "const char * restrict format" ...
+.Ft int
+.Fn sprintf "char * restrict str" "const char * restrict format" ...
+.Ft int
+.Fn snprintf "char * restrict str" "size_t size" "const char * restrict format" ...
+.Ft int
+.Fn asprintf "char **ret" "const char *format" ...
+.Ft int
+.Fn dprintf "int fd" "const char * restrict format" ...
+.In stdarg.h
+.Ft int
+.Fn vprintf "const char * restrict format" "va_list ap"
+.Ft int
+.Fn vfprintf "FILE * restrict stream" "const char * restrict format" "va_list ap"
+.Ft int
+.Fn vsprintf "char * restrict str" "const char * restrict format" "va_list ap"
+.Ft int
+.Fn vsnprintf "char * restrict str" "size_t size" "const char * restrict format" "va_list ap"
+.Ft int
+.Fn vasprintf "char **ret" "const char *format" "va_list ap"
+.Ft int
+.Fn vdprintf "int fd" "const char * restrict format" "va_list ap"
+.Sh DESCRIPTION
+.Fn printf
+函数族根据下文所述的
+.Fa format
+生成输出。
+.Fn printf
+和
+.Fn vprintf
+函数将输出写入
+.Dv stdout
+这一标准输出流；
+.Fn fprintf
+和
+.Fn vfprintf
+将输出写入指定的输出流
+.Fa stream
+中；
+.Fn dprintf
+和
+.Fn vdprintf
+将输出写入指定的文件描述符；
+.Fn sprintf ,
+.Fn snprintf ,
+.Fn vsprintf
+和
+.Fn vsnprintf
+写入字符串
+.Fa str
+中；
+而
+.Fn asprintf
+和
+.Fn vasprintf
+则使用
+.Xr malloc 3
+动态分配一个新字符串。
+.Pp
+这些函数的扩展区域设置版本在
+.Xr printf_l 3
+中有所说明。
+请参见
+.Xr xlocale 3
+以获取更多信息。
+.Pp
+这些函数在
+.Fa format
+字符串的控制下写入输出，
+该字符串指定了如何将后续参数
+或通过
+.Xr stdarg 3
+的可变长参数机制访问的参数
+转换后输出。
+.Pp
+.Fn asprintf
+和
+.Fn vasprintf
+函数会将
+.Fa *ret
+设置为指向足够容纳格式化字符串的
+缓冲区的指针。
+当不再需要该指针时，
+应将其传递给
+.Xr free 3
+以释放已分配的存储空间。
+如果无法分配足够的空间，
+.Fn asprintf
+和
+.Fn vasprintf
+将返回 \-1，
+并将
+.Fa ret
+设置为
+.Dv NULL
+指针。
+.Pp
+.Fn snprintf
+和
+.Fn vsnprintf
+函数最多会将所打印字符中的
+.Fa size Ns \-1
+个字符写入输出字符串，
+而终止符
+.Ql \e0
+则会写入第
+.Fa size Ns
+个字符的位置；
+如果返回值大于或等于
+.Fa size
+参数，
+说明字符串过短，
+部分打印字符已被丢弃。
+除非
+.Fa size
+为 0，
+否则输出总是以空字符结尾。
+.Pp
+.Fn sprintf
+和
+.Fn vsprintf
+函数实际上将
+.Fa size
+假定为
+.Dv INT_MAX + 1
+的大小。
+.Pp
+对于写入用户提供字符串的例程，
+该字符串与格式字符串不应重叠，
+因为重叠会导致未定义行为。
+.Pp
+格式字符串由零个或多个指令组成：
+普通
+.\" multibyte
+字符（非
+.Cm %
+字符），
+它们会原样复制到输出流中；
+以及转换说明，
+每条转换说明都会导致获取零个或多个后续参数。
+每条转换说明均由
+.Cm %
+字符引导。
+各参数（在类型提升之后）
+必须与转换说明符正确对应。
+在
+.Cm %
+之后，
+按顺序出现以下各项：
+.Bl -bullet
+.It
+一个可选字段，
+由十进制数字串后跟一个
+.Cm $
+组成，
+用于指定下一个要访问的参数。
+如果未提供该字段，
+则使用上次访问的参数之后的下一个参数。
+参数从
+.Cm 1
+开始编号。
+如果格式字符串中未访问的参数
+与已访问的参数相互穿插，
+则结果将是不确定的。
+.It
+零个或多个以下标志：
+.Bl -tag -width ".So \  Sc (space)"
+.It Sq Cm #
+该值应转换为
+.Dq 替代形式
+的格式。
+对于
+.Cm c , d , i , n , p , s
+和
+.Cm u
+转换，
+此选项无效。
+对于
+.Cm o
+转换，
+会提高数值的精度，
+以强制将输出字符串的第一个字符置为零。
+对于
+.Cm x
+和
+.Cm X
+转换，
+非零结果前会加上字符串
+.Ql 0x
+（在
+.Cm X
+转换中则加上
+.Ql 0X
+前缀）。
+对于
+.Cm a , A , e , E , f , F , g
+和
+.Cm G
+转换，
+结果将始终包含小数点，
+即使其后没有数字也是如此（通常，
+只有小数点后有数字时，
+这些转换的结果中才会出现小数点）。
+对于
+.Cm g
+和
+.Cm G
+转换，
+不会像常规情况那样从结果中移除末尾的零。
+.It So Cm 0 Sc (零)
+用零填充。
+对于除
+.Cm n
+之外的所有转换，
+转换后的值在左侧用零而非空格填充。
+如果在数值转换
+.Cm ( d , i , o , u , i , x ,
+和
+.Cm X )
+中指定了精度，
+则忽略
+.Cm 0
+标志。
+.It Sq Cm \-
+负字段宽度标志；
+转换后的值将在字段边界上左对齐。
+除
+.Cm n
+转换外，
+转换后的值在右侧用空格填充，
+而不是在左侧用空格或零填充。
+若同时指定了
+.Cm \-
+和
+.Cm 0
+标志，
+则前者覆盖后者。
+.It So "\ " Sc (空格)
+由有符号转换
+.Cm ( a , A , d , e , E , f , F , g , G ,
+或
+.Cm i )
+生成的正数之前应留出一个空格。
+.It Sq Cm +
+有符号转换生成的数字前面
+必须始终带有正负号。
+如果同时使用了
+.Cm +
+和空格标志，
+则前者会覆盖空格。
+.It So "'" Sc (撇号)
+十进制转换
+.Cm ( d , u ,
+或
+.Cm i )
+或浮点转换
+.Cm ( f
+或
+.Cm F )
+的整数部分，
+应使用
+.Xr localeconv 3
+返回的非货币分隔符按千位分组并分隔。
+.El
+.It
+一个可选的分隔符（可为
+.Cm \ , | \;  | \ : | _
+之一），
+用于在打印 AltiVec 或 SSE 向量
+或其他多值单元时分隔多个值。
+.Pp
+注意：这是对
+.Fn printf
+规范的扩展。
+这些值用于
+.Fn printf
+时的行为，
+仅在符合
+AltiVec Technology Programming Interface Manual
+的操作系统中有所定义；
+撰写本文时，
+这仅包括 Mac OS X 10.2 及更高版本。
+.It
+一个指定最小字段宽度的可选十进制数字串。
+如果转换后的值字符数少于字段宽度，
+则会在左侧（如果指定了左对齐标志则在右侧）
+用空格填充以填满字段宽度。
+.It
+一个可选精度，
+形式为句点
+.Cm \&.
+后跟一个可选数字串。
+如果省略数字串，
+则精度视为零。
+它指定了
+.Cm d , i , o , u , x
+和
+.Cm X
+转换中最少出现的数字位数，
+.Cm a , A , e , E , f
+和
+.Cm F
+转换中小数点后出现的数字位数，
+.Cm g
+和
+.Cm G
+转换中的最大有效数字位数，
+或者
+.Cm s
+转换中从字符串打印的最大字符数。
+.It
+一个指定参数大小的可选长度修饰符。
+以下长度修饰符适用于
+.Cm d , i , n , o , u , x
+或
+.Cm X
+转换：
+.Bl -column ".Cm q Em (deprecated)" ".Vt signed char" ".Vt unsigned long long" ".Vt long long *"
+.It Sy 修饰符 Ta Cm d , i Ta Cm o , u , x , X Ta Cm n
+.It Cm hh Ta Vt "signed char" Ta Vt "unsigned char" Ta Vt "signed char *"
+.It Cm h Ta Vt short Ta Vt "unsigned short" Ta Vt "short *"
+.It Cm l No (小写 l) Ta Vt long Ta Vt "unsigned long" Ta Vt "long *"
+.It Cm ll No (双小写 l) Ta Vt "long long" Ta Vt "unsigned long long" Ta Vt "long long *"
+.It Cm j Ta Vt intmax_t Ta Vt uintmax_t Ta Vt "intmax_t *"
+.It Cm t Ta Vt ptrdiff_t Ta (见附注) Ta Vt "ptrdiff_t *"
+.It Cm z Ta (见附注) Ta Vt size_t Ta (见附注)
+.It Cm q Em (已弃用) Ta Vt quad_t Ta Vt u_quad_t Ta Vt "quad_t *"
+.El
+.Pp
+附注：
+将
+.Cm t
+修饰符应用于
+.Cm o , u , x
+或
+.Cm X
+转换时，
+表明参数是大小与
+.Vt ptrdiff_t
+相当的无符号类型。
+将
+.Cm z
+修饰符应用于
+.Cm d
+或
+.Cm i
+转换时，
+表明参数是大小与
+.Vt size_t
+相当的有符号类型。
+类似地，
+当应用于
+.Cm n
+转换时，
+表明参数是指向大小与
+.Vt size_t
+相当的有符号类型的指针。
+.Pp
+以下长度修饰符适用于
+.Cm a , A , e , E , f , F , g
+或
+.Cm G
+转换：
+.Bl -column ".Sy Modifier" ".Cm a , A , e , E , f , F , g , G"
+.It Sy 修饰符 Ta Cm a , A , e , E , f , F , g , G
+.It Cm l No (小写 l) Ta Vt double
+忽略该修饰符，行为与不使用时相同
+.It Cm L Ta Vt "long double"
+.El
+.Pp
+以下长度修饰符适用于
+.Cm c
+或
+.Cm s
+转换：
+.Bl -column ".Sy Modifier" ".Vt wint_t" ".Vt wchar_t *"
+.It Sy 修饰符 Ta Cm c Ta Cm s
+.It Cm l No (小写 l) Ta Vt wint_t Ta Vt "wchar_t *"
+.El
+.Pp
+AltiVec Technology Programming Interface Manual
+还定义了另外五个长度修饰符，
+可用来（替代常规长度修饰符）打印 AltiVec 或 SSE 向量：
+.Bl -tag -compact
+.It Cm v
+将参数视为向量值，
+单元长度由转换说明符决定；
+所有整数转换默认为 16 个 8 位单元，
+浮点转换默认为 4 个 32 位单元。
+.It Cm vh, hv
+将参数视为包含 8 个 16 位单元的向量。
+.It Cm vl, lv
+将参数视为包含 4 个 32 位单元的向量。
+.El
+.Pp
+注意：向量长度说明符是对
+.Fn printf
+规范的扩展。
+这些值用于
+.Fn printf
+时的行为，
+仅在符合
+AltiVec Technology Programming Interface Manual
+的操作系统中有所定义；
+撰写本文时，
+这仅包括 Mac OS X 10.2 及更高版本。
+.Pp
+作为进一步扩展，
+对于 SSE2 64 位单元：
+.Bl -tag -compact
+.It Cm vll, llv
+将参数视为包含 2 个 64 位单元的向量。
+.El
+.It
+一个指定要应用的转换类型的字符。
+.El
+.Pp
+字段宽度或精度，
+或者两者，
+都可以用星号
+.Ql *
+或星号后跟一个或多个十进制数字及
+.Ql $
+来代替数字串表示。
+在这种情况下，
+由一个
+.Vt int
+参数提供字段宽度或精度。
+负字段宽度被视为左对齐标志后跟正字段宽度；
+负精度则视为未指定精度。
+如果单个格式指令混用了位置参数
+.Pq Li nn$
+和非位置参数，
+则结果是未定义的。
+.Pp
+各转换说明符及其含义如下：
+.Bl -tag -width ".Cm diouxX"
+.It Cm diouxX
+将
+.Vt int
+参数（或其相应变体）转换为
+.Cm ( d
+和
+.Cm i )
+有符号十进制形式、
+.Pq Cm o
+无符号八进制形式、
+.Pq Cm u
+无符号十进制形式
+或
+.Cm ( x
+和
+.Cm X )
+无符号十六进制形式。
+对于
+.Cm x
+转换，
+使用字母
+.Dq Li abcdef
+来表示；
+对于
+.Cm X
+转换，
+使用字母
+.Dq Li ABCDEF
+来表示。
+若指定了精度，
+则它给出必须出现的最少数字位数；
+如果转换后的值所需位数更少，
+则在左侧用零填充。
+.It Cm DOU
+将
+.Vt "long int"
+参数转换为有符号十进制、
+无符号八进制或无符号十进制，
+分别等同于格式为
+.Cm ld , lo
+或
+.Cm lu
+时的转换。
+这些转换字符已弃用，
+最终将被移除。
+.It Cm eE
+将
+.Vt double
+参数四舍五入，
+并按
+.Sm off
+.Oo \- Oc Ar d Li \&. Ar ddd Li e \(+- Ar dd
+.Sm on
+的样式进行转换，
+其中小数点字符前有一位数字，
+小数点后的数字位数等于精度；
+如果省略精度，
+则将其视为 6；
+如果精度为零，
+则不出现小数点字符。
+.Cm E
+转换使用字母
+.Ql E
+而非
+.Ql e
+来引导指数。
+指数总是包含至少两位数字；
+如果该值为零，
+则指数为 00。
+.Pp
+对于
+.Cm a , A , e , E , f , F , g
+和
+.Cm G
+转换，
+使用小写转换字符时，
+正无穷大和负无穷大分别表示为
+.Li inf
+和
+.Li -inf
+的形式，
+而使用大写转换字符时，
+则分别表示为
+.Li INF
+和
+.Li -INF
+的形式。
+类似地，
+使用小写转换时 NaN 表示为
+.Li nan
+的形式，
+使用大写转换时则表示为
+.Li NAN
+的形式。
+.It Cm fF
+将
+.Vt double
+参数四舍五入，
+并按
+.Sm off
+.Oo \- Oc Ar ddd Li \&. Ar ddd
+.Sm on
+的样式转换为十进制表示，
+其中小数点字符后的数字位数等于精度说明。
+如果省略精度，
+则视为 6；
+如果显式指定精度为零，
+则不出现小数点字符。
+如果出现小数点，
+其前至少会有一位数字。
+.It Cm gG
+将
+.Vt double
+参数按
+.Cm f
+或
+.Cm e
+样式进行转换，
+对于
+.Cm G
+转换则按
+.Cm F
+或
+.Cm E
+样式转换。
+精度指定有效数字的位数。
+如果省略精度，
+则给出 6 位数字；
+如果精度为零，
+则将其视为 1。
+如果转换得到的指数小于 \-4
+或大于等于精度，
+则使用
+.Cm e
+样式。
+结果小数部分末尾的零会被移除；
+只有当小数点后至少跟有一位数字时，
+才会出现小数点。
+.It Cm aA
+将
+.Vt double
+参数四舍五入，
+并按
+.Sm off
+.Oo \- Oc Li 0x Ar h Li \&. Ar hhhp Oo \(+- Oc Ar d
+.Sm on
+的样式转换为十六进制表示，
+其中十六进制小数点字符后的数字位数
+等于精度说明。
+如果省略精度，
+则取足以精确表示该浮点数的位数，
+且不进行舍入。
+如果精度为零，
+则不出现十六进制小数点字符。
+其中的
+.Cm p
+是字面字符
+.Ql p
+本身，
+而指数由正号或负号
+后跟一个表示 2 的幂次的十进制数组成。
+.Cm A
+转换使用前缀
+.Dq Li 0X
+而非
+.Dq Li 0x
+来作为前缀，
+使用字母
+.Dq Li ABCDEF
+而非
+.Dq Li abcdef
+来表示十六进制数字，
+并使用字母
+.Ql P
+而非
+.Ql p
+来分隔尾数和指数。
+.Pp
+注意，
+在这种十六进制格式中，
+表示浮点数可能有多种有效方式。
+例如，
+.Li 0x1.92p+1 , 0x3.24p+0 , 0x6.48p-1
+和
+.Li 0xc.9p-2
+都是等价的。
+所选格式取决于数字的内部表示，
+但实现保证尾数的长度将被最小化。
+零的表示始终采用尾数 0（若适用则在前面加上
+.Ql -
+符号）以及指数
+.Li +0
+的形式。
+.It Cm C
+视同带有
+.Cm l
+修饰符（小写 l）的
+.Cm c
+转换。
+.It Cm c
+将
+.Vt int
+参数转换为
+.Vt "unsigned char"
+类型，
+并写入所得字符。
+.Pp
+如果使用了
+.Cm l
+修饰符（小写 l），
+则应将
+.Vt wint_t
+参数转换为
+.Vt wchar_t
+类型，
+并写入表示该单个宽字符的（可能为多字节的）序列，
+包括任何移位序列。
+如果使用了移位序列，
+在该字符之后，
+移位状态也会恢复为原始状态。
+.It Cm S
+视同带有
+.Cm l
+修饰符（小写 l）的
+.Cm s
+转换。
+.It Cm s
+.Vt "char *"
+参数应为指向字符类型数组的指针（指向字符串的指针）。
+数组中的字符会被写出，
+直至（但不包括）终止的
+.Dv NUL
+字符；
+如果指定了精度，
+则写出的字符数不超过指定的数量。
+如果给定了精度，
+则不需要存在空字符；
+如果未指定精度，
+或精度大于数组的大小，
+则数组必须包含一个终止的
+.Dv NUL
+字符。
+.Pp
+如果使用了
+.Cm l
+修饰符（小写 l），
+.Vt "wchar_t *"
+参数应为指向宽字符数组的指针（指向宽字符串的指针）。
+对于字符串中的每个宽字符，
+会写出表示该宽字符的（可能为多字节的）序列，
+包括任何移位序列。
+如果使用了任何移位序列，
+在字符串之后，
+移位状态也会恢复为原始状态。
+数组中的宽字符会被写出，
+直至（但不包括）终止的宽
+.Dv NUL
+字符；
+如果指定了精度，
+则写出的字节数不超过指定的数量（包括移位序列）。
+绝不会写出不完整的字符。
+如果给定了精度，
+则不需要存在空字符；
+如果未指定精度，
+或精度大于呈现该字符串多字节表示所需的字节数，
+则数组必须包含一个终止的宽
+.Dv NUL
+字符。
+.It Cm p
+.Vt "void *"
+指针参数以十六进制打印（如同使用
+.Ql %#x
+或
+.Ql %#lx
+一样）。
+.It Cm n
+截至目前写入的字符数会存储到由
+.Vt "int *"
+指针参数（或其变体）所指的整数中。
+不转换任何参数。
+如果使用此说明符，
+.Fa format
+参数必须位于写保护内存中；
+请参阅下文的
+.Sx SECURITY CONSIDERATIONS
+一节。
+.It Cm %
+写入一个
+.Ql %
+字符。
+不转换任何参数。
+完整的转换说明为
+.Ql %%
+形式。
+.El
+.Pp
+小数点字符在程序的区域设置（即
+.Dv LC_NUMERIC
+类别）中定义。
+.Pp
+在任何情况下，
+未指定字段宽度或字段宽度过小
+都不会导致数值字段被截断；
+如果转换结果比字段宽度更宽，
+字段会扩展以容纳转换结果。
+.Sh RETURN VALUES
+这些函数返回所打印的字符数，
+但不包括用于结束字符串输出的末尾
+.Ql \e0
+字符；
+不过
+.Fn snprintf
+和
+.Fn vsnprintf
+除外，
+它们返回的是在
+.Fa size
+不受限制时本应打印的字符数，
+同样不包括末尾的
+.Ql \e0
+字符。
+如果发生错误，
+这些函数将返回一个负值。
+.Sh EXAMPLES
+按
+.Dq Li "Sunday, July 3, 10:02"
+的格式打印日期和时间，
+其中
+.Fa weekday
+和
+.Fa month
+是指向字符串的指针：
+.Bd -literal -offset indent
+#include <stdio.h>
+fprintf(stdout, "%s, %s %d, %.2d:%.2d\en",
+	weekday, month, day, hour, min);
+.Ed
+.Pp
+将 \*(Pi
+打印到小数点后五位：
+.Bd -literal -offset indent
+#include <math.h>
+#include <stdio.h>
+fprintf(stdout, "pi = %.5f\en", 4 * atan(1.0));
+.Ed
+.Pp
+分配一个 128 字节的字符串并打印到其中：
+.Bd -literal -offset indent
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdarg.h>
+char *newfmt(const char *fmt, ...)
+{
+	char *p;
+	va_list ap;
+	if ((p = malloc(128)) == NULL)
+		return (NULL);
+	va_start(ap, fmt);
+	(void) vsnprintf(p, 128, fmt, ap);
+	va_end(ap);
+	return (p);
+}
+.Ed
+.Sh COMPATIBILITY
+转换格式
+.Cm \&%D , \&%O
+和
+.Cm \&%U
+并非标准格式，
+仅出于向后兼容性而提供。
+用零填充
+.Cm %p
+格式的效果（无论是通过
+.Cm 0
+标志还是通过指定精度），
+.Cm #
+标志对
+.Cm %n
+和
+.Cm %p
+转换的无害效果（即无任何效果），
+以及诸如
+.Cm %Ld
+之类的其他无意义组合，
+均非标准用法；
+应避免使用此类组合。
+.Sh ERRORS
+除
+.Xr write 2
+系统调用所记录的错误之外，
+在以下情况下
+.Fn printf
+函数族也可能失败：
+.Bl -tag -width Er
+.It Bq Er EILSEQ
+遇到了无效的宽字符编码。
+.It Bq Er ENOMEM
+可用存储空间不足。
+.El
+.Sh SEE ALSO
+.Xr printf 1 ,
+.Xr printf_l 3 ,
+.Xr fmtcheck 3 ,
+.Xr scanf 3 ,
+.Xr setlocale 3 ,
+.Xr stdarg 3 ,
+.Xr wprintf 3
+.Sh STANDARDS
+受限于下文
+.Sx BUGS
+一节中所注明的注意事项，
+.Fn fprintf ,
+.Fn printf ,
+.Fn sprintf ,
+.Fn vprintf ,
+.Fn vfprintf
+和
+.Fn vsprintf
+函数符合
+.St -ansiC
+和
+.St -isoC-99
+标准。
+在同样保留条件的前提下，
+.Fn snprintf
+和
+.Fn vsnprintf
+函数符合
+.St -isoC-99
+标准，
+而
+.Fn dprintf
+和
+.Fn vdprintf
+函数符合
+.St -p1003.1-2008
+标准。
+.Sh HISTORY
+函数
+.Fn asprintf
+和
+.Fn vasprintf
+最初出现在
+.Tn GNU C
+库中。
+这两个函数最初由
+.An Peter Wemm Aq Mt peter@FreeBSD.org
+在
+.Fx 2.2
+中实现，
+但后来替换为来自
+.Ox 2.3
+的另一个实现，
+该实现由
+.An Todd C. Miller Aq Mt Todd.Miller@courtesan.com
+编写。
+.Fn dprintf
+和
+.Fn vdprintf
+函数添加于
+.Fx 8.0
+版本。
+.Sh BUGS
+.Nm
+函数族不能正确处理
+.Fa format
+参数中的多字节字符。
+.Sh SECURITY CONSIDERATIONS
+.Fn sprintf
+和
+.Fn vsprintf
+函数很容易被误用，
+从而使恶意用户能够通过缓冲区溢出攻击
+任意改变正在运行的程序的功能。
+由于
+.Fn sprintf
+和
+.Fn vsprintf
+假定字符串具有无限长度，
+调用方必须小心不要超出实际空间造成溢出；
+而这一点往往很难保证。
+出于安全考虑，
+程序员应改用
+.Fn snprintf
+接口。
+例如：
+.Bd -literal
+void
+foo(const char *arbitrary_string, const char *and_another)
+{
+	char onstack[8];
+
+#ifdef BAD
+	/*
+	 * This first sprintf is bad behavior.  Do not use sprintf!
+	 */
+	sprintf(onstack, "%s, %s", arbitrary_string, and_another);
+#else
+	/*
+	 * The following two lines demonstrate better use of
+	 * snprintf().
+	 */
+	snprintf(onstack, sizeof(onstack), "%s, %s", arbitrary_string,
+	    and_another);
+#endif
+}
+.Ed
+.Pp
+.Fn printf
+和
+.Fn sprintf
+函数族也很容易被误用，
+使得恶意用户能够通过使程序打印
+.Dq "留在栈上"
+的潜在敏感数据，
+或者通过解引用无效指针导致程序产生内存故障或总线错误，
+从而任意改变正在运行的程序的功能。
+.Pp
+.Cm %n
+可用于向可能经过精心挑选的地址写入任意数据。
+因此强烈建议程序员切勿将不受信任的字符串作为
+.Fa format
+参数传入，
+因为攻击者可以在字符串中放入格式说明符
+以破坏栈内容，
+从而可能导致安全漏洞。
+即使该字符串是使用类似
+.Fn snprintf
+的函数构建的，
+这一点依然成立，
+因为生成的字符串仍可能包含用户提供的转换说明符，
+并在随后由
+.Fn printf
+进行插值解析。
+因此，
+如果包含
+.Cm %n
+的
+.Fa format
+参数位于可写内存中（即具有 PROT_WRITE 保护的内存；
+详情请见
+.Xr mprotect 2
+手册页），
+则该参数会被假定为不可信，
+任何使用此类参数的尝试都是致命的。
+实际上，
+这意味着
+.Cm %n
+允许出现在字面量
+.Fa format
+字符串中，
+但不允许出现在位于常规栈内存或堆分配内存中的
+.Fa format
+字符串里。
+.Pp
+请始终使用正确的安全惯用法：
+.Pp
+.Dl "snprintf(buffer, sizeof(buffer), \*q%s\*q, string);"
