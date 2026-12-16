@@ -33,6 +33,10 @@ Output only the complete mdoc source: no code fence, no commentary. Do not use a
   Every macro line of the original must appear once in the translation. You may move macro lines
   within their paragraph to suit Chinese word order, and may drop or move trailing punctuation
   arguments such as "." or ",". Never leave a sentence cut off by such punctuation.
+- Exception: drop English word parts glued to a name, such as ".Nm Ns 's", ".Em n Ns th",
+  ".Ql X Ns s", ".Bx Ns -style" and ".Pf non- Dv NULL". Keep only the name and write the rest in
+  Chinese: ".Nm" then "的", "第" then ".Em n" then "行", "不为" then ".Dv NULL".
+- Exception: replace .Rv and .Ex lines, which print English, with the same text in Chinese.
 - Copy every ".It Er" and ".It Bq Er" line exactly: programs print those messages in English.
 - Never turn plain text into a macro line or the other way round.
 - mandoc breaks lines only at spaces, so put each clause on its own source line, breaking after a
@@ -53,6 +57,13 @@ IGNORED_LINT = (
     # Counted in bytes, so 27 Chinese characters already trip it.
     "input text line longer than 80 bytes",
 )
+
+# English word parts glued to a name, such as "Ns 's", "Ns th" or "Ns -style",
+# make no sense inside Chinese text.
+ENGLISH_PART = re.compile(r" Ns (?:'?(?:s|th|nd|rd|st)|\\?-[a-z]+)$")
+NON_PREFIX = re.compile(r"^\.Pf non- ")
+# These expand to whole English sentences, so the translation spells them out.
+ENGLISH_MACROS = {"Rv", "Ex"}
 
 # Their arguments are prose, so only the number of uses can be compared.
 PROSE = set("Nd Ss It Em Sy Dq Sq Pq Qq Do Dc So Sc Po Pc Qo Qc No Ns D1 Dl An Bq Li Ql".split())
@@ -90,19 +101,15 @@ def macro_lines(body: str) -> tuple[Counter[str], list[str]]:
     for line in body.splitlines():
         if not line.startswith("."):
             continue
+        line = NON_PREFIX.sub(".", ENGLISH_PART.sub("", line.rstrip()))
         words = line[1:].split()
-        if not words:
+        if not words or words[0] in ENGLISH_MACROS:
             continue
         if words[0] in STRUCTURE:
             order.append(words[0])
         # malloc.3 runs the next sentence into a macro line: ".Fa ptr . If".
         if "." in words[1:]:
             words = words[: words.index(".", 1)]
-        # printf.3 glues an English ordinal suffix to a name: ".Fa size Ns 'th".
-        if len(words) > 2 and words[-2] == "Ns" and words[-1].startswith("'"):
-            words = words[:-2]
-        elif words[-1] == "Ns":
-            words.pop()
         # Word order differs in Chinese, so trailing punctuation may move.
         while len(words) > 1 and re.fullmatch(r"[.,:;()\[\]?!。，：；（）、]+", words[-1]):
             words.pop()
@@ -172,6 +179,12 @@ def check(english: str, chinese: str) -> list[str]:
     new_macros, new_order = macro_lines(new)
     problems += [f"missing macro line: .{line}" for line in (old_macros - new_macros)]
     problems += [f"unexpected macro line: .{line}" for line in (new_macros - old_macros)]
+    problems += [
+        f"leftover English, write it in Chinese: {line}"
+        for line in new.splitlines()
+        if line.startswith(".")
+        and (ENGLISH_PART.search(line) or NON_PREFIX.search(line) or line[1:3] in ENGLISH_MACROS)
+    ]
     if old_order != new_order:
         problems.append("order of sections, lists or paragraphs changed")
     problems += [f"new mandoc warning: {kind}" for kind in lint(chinese) - lint(english)]

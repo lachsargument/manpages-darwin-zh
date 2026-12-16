@@ -1,0 +1,206 @@
+.\" Copyright (c) 1990, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" the American National Standards Committee X3, on Information
+.\" Processing Systems.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)setjmp.3	8.1 (Berkeley) 6/4/93
+.\" $FreeBSD: src/lib/libc/gen/setjmp.3,v 1.9 2001/10/01 16:08:51 ru Exp $
+.\"
+.\" Simplified Chinese translation of libplatform/man/setjmp.3
+.\" Simplified Chinese translation made from tag libplatform-375.120.2 on 2026-12-15
+.Dd June 4, 1993
+.Dt SETJMP 3
+.Os
+.Sh NAME
+.Nm _longjmp ,
+.Nm _setjmp ,
+.Nm longjmp ,
+.Nm longjmperror ,
+.Nm setjmp ,
+.Nm siglongjmp ,
+.Nm sigsetjmp
+.Nd 非局部跳转
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In setjmp.h
+.Ft void
+.Fo _longjmp
+.Fa "jmp_buf env"
+.Fa "int val"
+.Fc
+.Ft int
+.Fo _setjmp
+.Fa "jmp_buf env"
+.Fc
+.Ft void
+.Fo longjmp
+.Fa "jmp_buf env"
+.Fa "int val"
+.Fc
+.Ft void
+.Fo longjmperror
+.Fa void
+.Fc
+.Ft int
+.Fo setjmp
+.Fa "jmp_buf env"
+.Fc
+.Ft void
+.Fo siglongjmp
+.Fa "sigjmp_buf env"
+.Fa "int val"
+.Fc
+.Ft int
+.Fo sigsetjmp
+.Fa "sigjmp_buf env"
+.Fa "int savemask"
+.Fc
+.Sh DESCRIPTION
+.Fn sigsetjmp
+与
+.Fn setjmp
+以及
+.Fn _setjmp
+函数将其调用环境保存在
+.Fa env
+中。
+这些函数均返回 0。
+.Pp
+相应的
+.Fn longjmp
+函数会恢复各自最近一次调用
+.Fn setjmp
+函数所保存的环境。
+随后这些函数返回，
+使程序继续执行，
+如同对应的
+.Fn setjmp
+调用刚刚返回
+.Fa val
+所指定的值，
+而非 0。
+.Pp
+成对的调用可以混用（即同一程序中可同时使用
+.Fn sigsetjmp
+与
+.Fn siglongjmp
+以及
+.Fn setjmp
+与
+.Fn longjmp
+的组合）；
+但单次调用不得混用（例如，
+不得将传给
+.Fn setjmp
+的
+.Fa env
+参数传递给
+.Fn siglongjmp
+函数）。
+.Pp
+在调用
+.Fn setjmp
+例程的函数返回之后，
+不得调用
+.Fn longjmp
+例程。
+.Pp
+所有可访问对象均保留调用
+.Fn longjmp
+例程时的值，
+但具有自动存储期的非
+.Em volatile
+类型对象若在调用
+.Fn setjmp
+与
+.Fn longjmp
+之间被修改，
+其值是不确定的。
+.Pp
+.Fn setjmp Ns / Ns Fn longjmp
+成对函数会保存和恢复信号掩码，
+而
+.Fn _setjmp Ns / Ns Fn _longjmp
+成对函数仅保存和恢复寄存器组与栈（参见
+.Fn sigprocmask 2
+手册）。
+.Pp
+如果参数
+.Fa savemask
+非零，
+.Fn sigsetjmp Ns / Ns Fn siglongjmp
+函数对会保存并恢复信号掩码；
+否则，
+仅保存寄存器组和栈。
+.Sh ERRORS
+如果
+.Fa env
+的内容已损坏，
+或对应于一个已经返回的环境，
+则
+.Fn longjmp
+例程会调用
+.Fn longjmperror 3
+例程。
+如果
+.Fn longjmperror
+返回，
+程序将会中止（参见
+.Xr abort 3
+手册）。
+默认版本的
+.Fn longjmperror
+会向标准错误输出消息
+.Dq Li longjmp botch
+并返回。
+希望更优雅地退出的用户程序应当编写自己的
+.Fn longjmperror
+版本。
+.Sh SEE ALSO
+.Xr sigaction 2 ,
+.Xr sigaltstack 2 ,
+.Xr signal 3
+.Sh STANDARDS
+.Fn setjmp
+与
+.Fn longjmp
+函数符合
+.St -isoC
+标准。
+.Fn sigsetjmp
+与
+.Fn siglongjmp
+函数符合
+.St -p1003.1-88
+标准。

@@ -1,0 +1,354 @@
+.\"	$NetBSD: getopt.3,v 1.34 2014/06/05 22:09:50 wiz Exp $
+.\"
+.\" Copyright (c) 1988, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)getopt.3	8.5 (Berkeley) 4/27/95
+.\" $FreeBSD$
+.\"
+.\" Simplified Chinese translation of Libc/stdlib/FreeBSD/getopt.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd June 5, 2014
+.Dt GETOPT 3
+.Os
+.Sh NAME
+.Nm getopt
+.Nd 从命令行参数列表中获取选项字符
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In unistd.h
+.Vt extern char *optarg ;
+.Vt extern int optind ;
+.Vt extern int optopt ;
+.Vt extern int opterr ;
+.Vt extern int optreset ;
+.Ft int
+.Fn getopt "int argc" "char * const argv[]" "const char *optstring"
+.Sh DESCRIPTION
+.Fn getopt
+函数增量解析命令行参数列表
+.Fa argv
+并返回下一个
+.Em 已知
+选项字符。
+如果某个选项字符已在可接受选项字符的字符串
+.Fa optstring
+中指定，
+则该选项字符为
+.Em 已知
+选项。
+.Pp
+选项字符串
+.Fa optstring
+可包含以下元素：
+单个字符，
+以及后接冒号以表示后续带有选项参数的字符。
+如果单个字符后接两个冒号，
+则该选项参数是可选的；
+此时
+.Va optarg
+设为当前
+.Va argv
+词中的剩余字符，
+若当前词中已无更多字符，
+则置为
+.Dv NULL
+指针。
+这是一项
+.Tn GNU
+扩展。
+例如，
+选项字符串
+.Li \&"x"
+识别
+.Dq Fl x
+选项，
+而选项字符串
+.Li \&"x:"
+则识别
+.Dq Fl x Ar 参数
+这一选项与参数。
+对
+.Fn getopt
+而言，
+后续参数是否带有前导空白字符无关紧要。
+.Pp
+当
+.Fn getopt
+返回时，
+如果预期存在选项参数，
+.Va optarg
+将指向该选项参数，
+并且变量
+.Va optind
+包含下一个
+.Fa argv
+参数的索引，
+供后续调用
+.Fn getopt
+时使用。
+变量
+.Va optopt
+保存
+.Fn getopt
+返回的最后一个
+.Em 已知
+选项字符。
+.Pp
+变量
+.Va opterr
+和
+.Va optind
+均初始化为 1。
+在一系列
+.Fn getopt
+调用之前，
+可将变量
+.Va optind
+设为其他值，
+以跳过更多或更少的 argv 条目。
+.Pp
+为了使用
+.Fn getopt
+评估多组参数，
+或多次评估同一组参数，
+在第二次及之后每次成组调用
+.Fn getopt
+之前，
+必须将变量
+.Va optreset
+设为 1，
+且必须对变量
+.Va optind
+进行重新初始化。
+.Pp
+当参数列表耗尽时，
+.Fn getopt
+函数返回 \-1。
+可通过双短横线选项
+.Ql --
+取消对参数列表中选项的解析，
+这将使
+.Fn getopt
+发出参数处理结束的信号并返回 \-1。
+当所有选项都已处理完毕（即到达第一个非选项参数）时，
+.Fn getopt
+返回 \-1。
+.Sh RETURN VALUES
+.Fn getopt
+函数返回
+.Fa optstring
+中的下一个已知选项字符。
+如果
+.Fn getopt
+遇到不在
+.Fa optstring
+中的字符，
+或者检测到缺少选项参数，
+它将返回
+.Ql \&?
+字符（问号）。
+如果
+.Fa optstring
+以
+.Ql \&:
+开头，
+那么缺少选项参数时将返回
+.Ql \&:
+而非
+.Ql \&?
+字符。
+无论哪种情况，
+变量
+.Va optopt
+都会被设为导致错误的字符。
+当参数列表耗尽时，
+.Fn getopt
+函数返回 \-1。
+.Sh EXAMPLES
+.Bd -literal -compact
+#include <unistd.h>
+int bflag, ch, fd;
+
+bflag = 0;
+while ((ch = getopt(argc, argv, "bf:")) != -1) {
+	switch (ch) {
+	case 'b':
+		bflag = 1;
+		break;
+	case 'f':
+		if ((fd = open(optarg, O_RDONLY, 0)) \*[Lt] 0) {
+			(void)fprintf(stderr,
+			    "myname: %s: %s\en", optarg, strerror(errno));
+			exit(1);
+		}
+		break;
+	case '?':
+	default:
+		usage();
+	}
+}
+argc -= optind;
+argv += optind;
+.Ed
+.Sh DIAGNOSTICS
+如果
+.Fn getopt
+函数遇到不在字符串
+.Fa optstring
+中的字符，
+或检测到缺少选项参数，
+它会向
+.Dv stderr
+写入一条错误消息，
+并返回
+.Ql \&?
+字符。
+将
+.Va opterr
+设为零将禁用这些错误消息。
+如果
+.Fa optstring
+以
+.Ql \&:
+开头，
+那么缺少选项参数时除了会抑制任何错误消息外，
+还会返回
+.Ql \&:
+字符。
+.Pp
+选项参数允许以
+.Dq Li \-
+开头；
+这是合理的，
+但会减少可进行的错误检查。
+.Sh SEE ALSO
+.Xr getopt 1 ,
+.Xr getopt_long 3 ,
+.Xr getsubopt 3
+.Sh STANDARDS
+添加变量
+.Va optreset
+是为了能够多次调用
+.Fn getopt
+函数。
+这是对
+.St -p1003.2
+规范的扩展。
+.Sh HISTORY
+.Fn getopt
+函数最早出现于
+.Bx 4.3
+中。
+.Sh BUGS
+.Fn getopt
+函数曾被规范为返回
+.Dv EOF
+而非 \-1。
+.St -p1003.2-92
+对此进行了更改，
+以将
+.Fn getopt
+与
+.In stdio.h
+头文件解耦。
+.Pp
+单个短横线
+.Dq Li -
+可作为字符在
+.Fa optstring
+中指定，
+但应当
+.Em 绝不
+为其关联参数。
+这使得
+.Fn getopt
+可用于期望将
+.Dq Li -
+作为选项标志的程序。
+这种做法是错误的，
+在任何当前开发中都不应使用。
+提供该特性
+.Em 仅
+为了向后兼容。
+应注意不要将
+.Ql \&-
+用作
+.Fa optstring
+的第一个字符，
+以避免与
+.Tn GNU
+.Fn getopt
+产生语义冲突，
+后者会为以
+.Ql \&-
+开头的
+.Fa optstring
+赋予不同的含义。
+默认情况下，
+单个短横线会使
+.Fn getopt
+返回 \-1。
+.Pp
+也可以将数字当作选项字母处理。
+这使得
+.Fn getopt
+可用于期望将数字
+.Pq Dq Li \&-\&3
+作为选项的程序。
+这种做法是错误的，
+在任何当前开发中都不应使用。
+提供该特性
+.Em 仅
+为了向后兼容。
+以下代码片段在大多数情况下有效。
+.Bd -literal -offset indent
+int ch;
+long length;
+char *p, *ep;
+
+while ((ch = getopt(argc, argv, "0123456789")) != -1)
+	switch (ch) {
+	case '0': case '1': case '2': case '3': case '4':
+	case '5': case '6': case '7': case '8': case '9':
+		p = argv[optind - 1];
+		if (p[0] == '-' \*[Am]\*[Am] p[1] == ch \*[Am]\*[Am] !p[2]) {
+			length = ch - '0';
+			ep = "";
+		} else if (argv[optind] \*[Am]\*[Am] argv[optind][1] == ch) {
+			length = strtol((p = argv[optind] + 1),
+			    \*[Am]ep, 10);
+			optind++;
+			optreset = 1;
+		} else
+			usage();
+		if (*ep != '\e0')
+			errx(EX_USAGE, "illegal number -- %s", p);
+		break;
+	}
+.Ed

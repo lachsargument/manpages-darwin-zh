@@ -1,0 +1,894 @@
+.\" Copyright (c) 1992, 1993, 1994 Henry Spencer.
+.\" Copyright (c) 1992, 1993, 1994
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" Henry Spencer.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"	@(#)re_format.7	8.3 (Berkeley) 3/20/94
+.\" $FreeBSD: src/lib/libc/regex/re_format.7,v 1.12 2008/09/05 17:41:20 keramida Exp $
+.\"
+.\" Simplified Chinese translation of Libc/regex/FreeBSD/re_format.7
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd Sept 29, 2011
+.Dt RE_FORMAT 7
+.Os
+.Sh NAME
+.Nm re_format
+.Nd POSIX 1003.2 正则表达式
+.Sh DESCRIPTION
+正则表达式
+.Pq Dq RE
+由
+.St -p1003.2
+定义，
+分为两种形式：
+现代正则表达式（大致等同于
+.Xr egrep 1
+的语法；
+1003.2 称之为
+.Dq 扩展
+正则表达式）和过时的正则表达式（大致等同于
+.Xr ed 1
+的语法；
+1003.2 称之为
+.Dq 基本
+正则表达式）。
+过时的正则表达式主要用于兼容某些旧程序；
+相关内容将在最后讨论。
+.St -p1003.2
+对正则表达式的语法和语义留有一些开放细节；
+“\(dd”标记了对这些细节的决策，
+这些决策在其他
+.St -p1003.2
+实现中可能无法完全移植。
+.Pp
+一个（现代）正则表达式由一个\(dd或多个非空\(dd
+.Em 分支
+组成，
+各分支间以
+.Ql \&|
+分隔。
+它匹配能够匹配其中任一分支的任意内容。
+.Pp
+分支由一个\(dd或多个串联的
+.Em 片段
+组成。
+它匹配第一部分的匹配项，
+后接第二部分的匹配项，
+依此类推。
+.Pp
+片段由一个
+.Em 原子
+构成，
+其后可紧跟单个\(dd
+.Ql \&*
+或
+.Ql \&+
+或
+.Ql \&?
+或
+.Em 界限
+之一。
+原子后接
+.Ql \&*
+时，
+匹配该原子的 0 次或多次连续匹配。
+原子后接
+.Ql \&+
+时，
+匹配该原子的 1 次或多次连续匹配。
+原子后接
+.Ql ?\&
+时，
+匹配该原子的 0 次或 1 次匹配。
+.Pp
+.Em 界限
+以
+.Ql \&{
+开头，
+后接一个无符号十进制整数，
+其后可跟
+.Ql \&,
+再后可跟另一个无符号十进制整数，
+末尾始终为
+.Ql \&}
+符号。
+这些整数必须介于 0 到
+.Dv RE_DUP_MAX
+亦即 255\(dd 之间（含两端），
+若有两个整数，
+第一个不得大于第二个。
+原子后接含单个整数
+.Em i
+且无逗号的界限时，
+匹配该原子恰好
+.Em i
+次的连续匹配。
+原子后接含单个整数
+.Em i
+和逗号的界限时，
+匹配该原子
+.Em i
+次或更多次的连续匹配。
+原子后接含两个整数
+.Em i
+和
+.Em j
+的界限时，
+匹配该原子
+.Em i
+次到
+.Em j
+次（含两端）的连续匹配。
+.Pp
+原子可以是：
+括在
+.Ql ()
+中的正则表达式（匹配该正则表达式的匹配项），
+一对空的
+.Ql ()
+括号（匹配空字符串）\(dd，
+一个
+.Em 方括号表达式
+形式（见下文），
+匹配任意单个字符的
+.Ql .\&
+符号，
+匹配行首空字符串的
+.Ql \&^
+符号，
+匹配行尾空字符串的
+.Ql \&$
+符号，
+由
+.Ql \e
+后接字符
+.Ql ^.[$()|*+?{\e
+之一构成的序列（将该字符视为普通字符来匹配），
+由
+.Ql \e
+后接任意其他字符\(dd
+构成的序列（将该字符视为普通字符来匹配，
+如同
+.Ql \e
+从未存在过一样\(dd），
+或是没有其他特殊含义的单个字符（匹配该字符本身）。
+后接非数字字符的
+.Ql \&{
+是普通字符，
+而不是界限的开头\(dd。
+以
+.Ql \e
+结尾的正则表达式是非法的。
+.Pp
+.Em 方括号表达式
+是由
+.Ql []
+括起来的字符列表。
+它通常匹配列表中的任意单个字符（但见下文）。
+如果列表以
+.Ql \&^
+开头，
+则匹配
+.Em 不
+在列表其余部分中的任意单个字符（但见下文）。
+如果列表中的两个字符由
+.Ql \&-
+分隔，
+这是排序序列中这两个字符之间（含两端）完整字符
+.Em 范围
+的简写，
+.No 例如 Ql [0-9]
+在 ASCII 中匹配任意十进制数字。
+两个范围共享同一个端点是非法的\(dd，
+.No 例如 Ql a-c-e
+即属此类。
+范围高度依赖排序序列，
+可移植程序应避免依赖它们。
+.Pp
+要在列表中包含字面量
+.Ql \&]
+字符，
+请将其作为第一个字符（紧跟在可能存在的
+.Ql \&^
+之后）。
+要在列表中包含字面量
+.Ql \&-
+字符，
+请将其作为第一个或最后一个字符，
+或作为范围的第二个端点。
+要将字面量
+.Ql \&-
+用作范围的第一个端点，
+请用
+.Ql [.\&
+和
+.Ql .]\&
+将其括起，
+使其成为一个排序元素（见下文）。
+除上述情况以及某些使用
+.Ql \&[
+的组合（见后文各段）外，
+包括
+.Ql \e
+在内的所有其他特殊字符在方括号表达式中都会失去其特殊含义。
+.Pp
+在方括号表达式中，
+用
+.Ql [.\&
+和
+.Ql .]\&
+括起来的排序元素（单个字符、
+按单字符规则排序的多字符序列，
+或两者的排序序列名称）代表该排序元素的字符序列。
+该序列是方括号表达式列表中的单个元素。
+因此，
+包含多字符排序元素的方括号表达式可以匹配多个字符，
+例如，
+如果排序序列包含
+.Ql ch
+排序元素，
+则正则表达式
+.Ql [[.ch.]]*c
+匹配
+.Ql chchcc
+的前五个字符。
+.Pp
+在方括号表达式中，
+用
+.Ql [=
+和
+.Ql =]
+括起来的排序元素是一个等价类，
+代表与其等价的所有排序元素（包括其自身）的字符序列。
+若没有其他等价的排序元素，
+则处理方式如同外围定界符为
+.Ql [.\&
+和
+.Ql .]
+一样。
+例如，
+如果
+.Ql x
+和
+.Ql y
+是同一个等价类的成员，
+那么
+.Ql [[=x=]]
+与
+.Ql [[=y=]]
+以及
+.Ql [xy]
+都是同义的。
+等价类不得\(dd作为范围的端点。
+.Pp
+在方括号表达式中，
+用
+.Ql [:
+和
+.Ql :]
+括起来的
+.Em 字符类
+名称代表属于该类的所有字符的列表。
+标准字符类名称如下：
+.Pp
+.Bl -column "alnum" "digit" "xdigit" -offset indent
+.It Em "alnum	digit	punct"
+.It Em "alpha	graph	space"
+.It Em "blank	lower	upper"
+.It Em "cntrl	print	xdigit"
+.El
+.Pp
+这些名称代表在
+.Xr ctype 3
+中定义的字符类。
+区域设置可能还提供其他字符类。
+字符类不得用作范围的端点。
+.Pp
+像
+.Ql [[:class:]]
+这样的方括号表达式可用于匹配属于某个字符类的单个字符。
+反之，
+要匹配不属于特定字符类的任意字符，
+可使用方括号表达式的取反运算符
+.Ql [^[:class:]]
+来实现。
+.Pp
+方括号表达式有两个特例\(dd：
+方括号表达式
+.Ql [[:<:]]
+和
+.Ql [[:>:]]
+分别匹配单词开头和结尾的空字符串。
+单词定义为既不前接也不后接单词字符的单词字符序列。
+单词字符是指
+.Em alnum
+字符（如
+.Xr ctype 3
+中所定义）或下划线。
+这是一个扩展特性，
+与
+.St -p1003.2
+兼容但并未由其规定，
+在旨在移植到其他系统的软件中应谨慎使用。
+.Pp
+如果正则表达式可以匹配给定字符串中的多个子串，
+则匹配在字符串中起始位置最早的那个。
+如果从该位置起有多个可匹配的子串，
+则匹配最长的那个。
+在保证整体匹配尽可能长的前提下，
+子表达式也会匹配尽可能长的子串，
+且正则中起始较早的子表达式优先于较晚者。
+请注意，
+较高层级的子表达式因此优先于其所包含的较低层级子表达式。
+.Pp
+匹配长度以字符为单位衡量，
+而不是以排序元素为单位。
+空字符串被认为比完全不匹配更长。
+例如，
+.Ql bb*
+匹配
+.Ql abbbc
+中间的三个字符，
+.Ql (wee|week)(knights|nights)
+匹配
+.Ql weeknights
+的全部十个字符，
+当用
+.Ql (.*).*\&
+匹配
+.Ql abc
+时，
+括号中的子表达式匹配全部三个字符，
+而当用
+.Ql (a*)*
+匹配
+.Ql bc
+时，
+整个正则表达式和括号中的子表达式都匹配空字符串。
+.Pp
+如果指定了不区分大小写的匹配，
+其效果大致相当于字母表中所有的大小写区别都消失了。
+具有大小写形式的字母在方括号表达式外作为普通字符出现时，
+它实际上会被转换为包含两种大小写的方括号表达式，
+.No 例如 Ql x
+会变成
+.Ql [xX]
+的形式。
+当它出现在方括号表达式内部时，
+其对应的所有大小写形式都会被添加到该方括号表达式中，
+例如
+.Ql [x]
+会变成
+.Ql [xX]
+而
+.Ql [^x]
+会变成
+.Ql [^xX]
+的形式。
+.Pp
+对正则表达式的长度没有特别限制\(dd。
+旨在保持可移植性的程序不应使用超过 256 字节的正则表达式，
+因为实现可以拒绝接受此类正则表达式而仍符合 POSIX 标准。
+.Pp
+过时的
+.Pq Dq 基本
+正则表达式在几个方面有所不同。
+.Ql \&|
+是普通字符，
+且没有与其功能等价的写法。
+.Ql \&+
+和
+.Ql ?\&
+是普通字符，
+其功能可使用界限
+.No （分别对应 Ql {1,
+或
+.Ql {0,1}
+形式）来表示。
+另请注意，
+现代正则表达式中的
+.Ql x+
+等价于
+.Ql xx*
+的形式。
+界限的定界符是
+.Ql \e{
+和
+.Ql \e}
+而单独的
+.Ql \&{
+和
+.Ql \&}
+本身是普通字符。
+用于嵌套子表达式的括号是
+.Ql \e(
+和
+.Ql \e)
+而单独的
+.Ql \&(
+和
+.Ql \&)
+本身是普通字符。
+.Ql \&^
+除在正则表达式或\(dd括号子表达式的开头外均为普通字符，
+.Ql \&$
+除在正则表达式或\(dd括号子表达式的末尾外均为普通字符，
+而
+.Ql \&*
+如果出现在正则表达式开头或括号子表达式开头（在可能的前导
+.Ql \&^
+之后），
+也是普通字符。
+最后还有一种新的原子类型，
+即
+.Em 反向引用
+形式：
+.Ql \e
+后接非零十进制数字
+.Em d
+匹配与第
+.Em d
+个括号子表达式相同的字符序列（按左括号位置从左到右编号），
+因此例如
+.Ql \e([bc]\e)\e1
+匹配
+.Ql bb
+或
+.Ql cc
+而不匹配
+.Ql bc
+这一字符串。
+.Sh ENHANCED FEATURES
+当向任一
+.Fn regcomp
+变体传递
+.Dv REG_ENHANCED
+标志时，
+会启用附加特性。
+与
+.Xr perl 1
+和
+.Xr python 1
+等脚本语言中的增强型
+.Nm regex
+实现类似，
+这些附加特性在某些方面可能与
+.St -p1003.2
+标准冲突。
+在需要可移植性的场景中（包括使用旧版
+.Nm regex
+实现的早期 Mac OS X 版本），
+请谨慎使用该标志。
+.Pp
+对于增强基本型正则表达式，
+.Ql \&+
+和
+.Ql \&?
+以及
+.Ql \&|
+仍是普通字符，
+但
+.Ql \e+
+和
+.Ql \e?
+以及
+.Ql \e|
+具有与扩展型正则表达式中未转义字符相同的特殊含义，
+即分别表示一次或多次匹配、零次或一次匹配以及分支选择。
+对于增强扩展型正则表达式，
+可以使用反向引用。
+下文列出了其他增强特性。
+.Pp
+在方括号表达式中，
+大多数字符都会失去特殊作用。
+这同样适用于附加的增强特性，
+它们在方括号表达式内部不起作用。
+.Ss 断言（同时适用于增强基本型和增强扩展型正则表达式）
+除了分别匹配行首和行尾空字符串的断言
+.Ql \&^
+和
+.Ql \&$
+之外，
+还可以使用以下断言：
+.Bl -tag -width ".Sy \eB" -offset indent
+.It Sy \e<
+匹配单词开头的空字符串。
+这与
+.Ql [[:<:]]
+等价。
+.It Sy \e>
+匹配单词结尾的空字符串。
+这与
+.Ql [[:>:]]
+等价。
+.It Sy \eb
+匹配单词边界（单词的开头或结尾）处的空字符串。
+.It Sy \eB
+匹配非单词边界处的空字符串。
+这与
+.Ql \eb
+的作用相反。
+.El
+.Ss 简写（同时适用于增强基本型和增强扩展型正则表达式）
+以下简写可用于替代更复杂的方括号表达式。
+.Bl -tag -width ".Sy \eD" -offset indent
+.It Sy \ed
+匹配一个数字字符。
+这与
+.Ql [[:digit:]]
+等价。
+.It Sy \eD
+匹配一个非数字字符。
+这与
+.Ql [^[:digit:]]
+等价。
+.It Sy \es
+匹配一个空白字符。
+这与
+.Ql [[:space:]]
+等价。
+.It Sy \eS
+匹配一个非空白字符。
+这与
+.Ql [^[:space:]]
+等价。
+.It Sy \ew
+匹配一个单词字符。
+这与
+.Ql [[:alnum:]_]
+等价。
+.It Sy \eW
+匹配一个非单词字符。
+这与
+.Ql [^[:alnum:]_]
+等价。
+.El
+.Ss 字面量序列（同时适用于增强基本型和增强扩展型正则表达式）
+.Pp
+字面量通常只是直接匹配的普通字符。
+在增强模式下，
+某些字符序列会被转换为特定的字面量。
+.Bl -tag -width ".Sy \ea" -offset indent
+.It Sy \ea
+.Dq 响铃
+字符（ASCII 码 7）。
+.It Sy \ee
+.Dq 转义
+字符（ASCII 码 27）。
+.It Sy \ef
+.Dq 换页
+字符（ASCII 码 12）。
+.It Sy \en
+.Dq 换行
+字符（ASCII 码 10）。
+.It Sy \er
+.Dq 回车
+字符（ASCII 码 13）。
+.It Sy \et
+.Dq 水平制表
+字符（ASCII 码 9）。
+.El
+.Pp
+也可以使用宽字符值直接指定字面量。
+请注意，
+在匹配多字节字符串时，
+字符串的字节会在比较前转换为宽字符。
+这意味着单个字面量宽字符值可能匹配多个字符串字节，
+具体取决于区域设置的宽字符编码。
+.Bl -tag -width ".Sy \ex{ Ns Em x.. Ns Sy \&}" -offset indent
+.It Sy \ex Ns Em x..
+任意 8 位值。
+序列
+.Em x..
+表示零个、
+一个或两个十六进制数字。
+注意：
+如果
+.Em x..
+不足两个十六进制数字，
+且该序列之后的字符恰好也是十六进制数字，
+请使用下面的花括号形式以避免混淆。
+.It Sy \ex{ Ns Em x.. Ns Sy \&}
+任意最多 32 位的值。
+序列
+.Em x..
+为任意十六进制数字序列，
+其长度足以表示所需值。
+.El
+.Ss 内联字面量模式（同时适用于增强基本型和增强扩展型正则表达式）
+序列
+.Ql \eQ
+会进入字面量
+.Pq Dq 引用
+模式，
+而
+.Ql \eE
+则结束字面量模式，
+并返回正常的正则表达式处理。
+这类似于向
+.Fn regcomp
+指定
+.Dv REG_NOSPEC
+选项（或
+.Dv REG_LITERAL
+选项），
+只是它不作用于整个正则表达式字符串，
+而是仅作用于
+.Ql \eQ
+与
+.Ql \eE
+之间的部分。
+请注意，
+内联字面量范围的中间不能包含
+.Ql \eE
+序列，
+因为这会提前终止字面量模式。
+.Ss 最小重复（仅适用于增强扩展型正则表达式）
+默认情况下，
+重复运算符
+.Ql \&*
+和
+.Em 界限
+以及
+.Ql \&?
+和
+.Ql \&+
+都是
+.Em 贪婪
+的；
+它们会尝试尽可能多地匹配。
+在增强模式下，
+在重复运算符后附加
+.Ql \&?
+会使其变为最小匹配（或称
+.Em 非贪婪
+模式）；
+它会尝试匹配最少的次数（视情况包括零次）。
+.Pp
+例如，
+针对字符串
+.Ql aaa
+时，
+正则表达式
+.Ql a*
+会匹配整个字符串，
+而
+.Ql a*?
+会匹配行首的空字符串（匹配零次）。
+同样，
+针对字符串
+.Ql ababab
+时，
+正则表达式
+.Ql .*b
+也会匹配整个字符串，
+而
+.Ql .*?b
+只会匹配前两个字符。
+.Pp
+向
+.Fn regcomp
+传递
+.Dv REG_UNGREEDY
+标志将使常规的
+.Pq 贪婪
+重复运算符默认变为非贪婪。
+附加
+.Ql \&?
+可使其重新变为贪婪。
+.Pp
+请注意，
+官方标准并未规定最小重复，
+因此不同实现之间可能存在差异。
+在当前实现中，
+最小重复具有较高优先级，
+并可能导致违反其他标准要求。
+例如，
+对于字符串
+.Ql aaaaa
+而言，
+正则表达式
+.Ql (aaa??)*
+只会匹配前四个字符，
+这违反了进行尽可能长匹配以及匹配最长子表达式的规则。
+使用
+.Ql (aaa??)*$
+可强制匹配整个字符串。
+.Ss 非捕获括号子表达式（仅适用于增强扩展型正则表达式）
+通常，
+括号子表达式的匹配偏移量会记录在
+.Fa pmatch
+数组中（也就是说，
+当未指定
+.Dv REG_NOSUB
+且
+.Fa nmatch
+足够大以容纳所涉括号子表达式时）。
+在增强模式下，
+如果左括号后的前两个字符是
+.Ql ?:
+则会对剩余内容进行分组，
+但不会将相应的偏移量记录在
+.Fa pmatch
+数组中。
+例如，
+针对字符串
+.Ql fubar
+时，
+正则表达式
+.Ql (fu)(bar)
+会在
+.Fa pmatch
+中产生两个子表达式匹配；
+第一个对应
+.Ql fu
+而第二个对应
+.Ql bar
+的匹配。
+但对于正则表达式
+.Ql (?:fu)(bar)
+来说，
+只会有一个子表达式匹配，
+即
+.Ql bar
+的匹配。
+此外，
+针对字符串
+.Ql fufubar
+时，
+正则表达式
+.Ql (?fu)*(bar)
+同样会匹配整个字符串，
+但只有
+.Ql bar
+会被记录在
+.Fa pmatch
+中。
+.Ss 内联选项（仅适用于增强扩展型正则表达式）
+与上述内联字面量模式类似，
+其他选项也可以针对正则表达式的一部分开启和关闭。
+.Ql (? Ns Em o.. Ns \&)
+将开启在
+.Em o..
+中指定的选项（一个或多个选项字符；见下文），
+而
+.Ql (?- Ns Em o.. Ns \&)
+将关闭指定的选项，
+.Ql (? Ns Em o1.. Ns \&- Ns Em o2.. Ns \&)
+则会开启第一组选项，
+并关闭第二组选项。
+.Pp
+可用的选项有：
+.Bl -tag -width ".Sy \&U" -offset indent
+.It Sy \&i
+开启此选项将在匹配时忽略大小写，
+而关闭此选项将恢复区分大小写的匹配。
+如果向
+.Fn regcomp
+指定了
+.Dv REG_ICASE
+标志，
+则可使用此选项将其关闭。
+.It Sy \&n
+开启或关闭对换行符的特殊处理。
+如果向
+.Fn regcomp
+指定了
+.Dv REG_NEWLINE
+标志，
+则可使用此选项将其关闭。
+.It Sy \&U
+开启此选项将使非贪婪重复成为默认行为，
+而关闭此选项将使贪婪重复成为默认行为。
+如果向
+.Fn regcomp
+指定了
+.Dv REG_UNGREEDY
+标志，
+则可使用此选项将其关闭。
+.El
+.Pp
+选项变更的作用域紧接在右括号之后开始，
+直至其所在的外围子表达式结束为止（如果有）。
+因此，
+例如给定正则表达式
+.Ql (fu(?i)bar)baz
+时，
+.Ql fu
+部分按区分大小写匹配，
+.Ql bar
+部分按不区分大小写匹配，
+而
+.Ql baz
+部分再次按区分大小写匹配，
+因为它位于指定了内联选项的子表达式作用域之外。
+.Pp
+内联选项语法可以与非捕获括号子表达式结合使用，
+从而将选项作用域仅限制在该子表达式内。
+例如，
+.Ql fu(?i:bar)baz
+与上例类似，
+只是没有上例中围绕
+.Ql fu(?i)bar
+的括号子表达式。
+.Ss 内联注释（仅适用于增强扩展型正则表达式）
+语法
+.Ql (?# Ns Em comment Ns \&)
+可用于在正则表达式中嵌入注释。
+注意，
+.Em comment
+中不能包含右括号。
+另请注意，
+虽然语法上可以在
+.Ql \&#
+字符之前添加选项字符，
+但它们会被忽略。
+.Sh SEE ALSO
+.Xr regex 3
+.Rs
+.%T Regular Expression Notation
+.%R IEEE Std
+.%N 1003.2
+.%P section 2.8
+.Re
+.Sh BUGS
+存在两种正则表达式是一个糟糕的设计。
+.Pp
+当前的
+.St -p1003.2
+规范规定，
+在没有未匹配的
+.Ql \&(
+时，
+.Ql \&)
+是普通字符；
+这是措辞失误导致的无心之果，
+未来很可能会修改。
+请避免依赖此行为。
+.Pp
+反向引用是一个糟糕透顶的设计，
+给高效实现带来了重大难题。
+它们的定义也有些含糊（例如
+.Ql a\e(\e(b\e)*\e2\e)*d
+是否匹配
+.Ql abbbd
+呢？）。
+请避免使用它们。
+.Pp
+.St -p1003.2
+对不区分大小写匹配的规范较为模糊。
+上文给出的
+.Dq 一种大小写隐含所有大小写
+定义是目前实现者在正确解释方面达成的共识。
+.Pp
+用于表示单词边界的方括号语法极其丑陋。

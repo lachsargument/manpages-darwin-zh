@@ -1,0 +1,372 @@
+.\" Copyright (c) 1989, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)mktemp.3	8.1 (Berkeley) 6/4/93
+.\"
+.\" Simplified Chinese translation of Libc/stdio/FreeBSD/mktemp.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd December 18, 2015
+.Dt MKTEMP 3
+.Os
+.Sh NAME
+.Nm mktemp ,
+.Nm mkstemp ,
+.Nm mkdtemp ,
+.Nm mkdtempat_np ,
+.Nm mkstemps ,
+.Nm mkstempsat_np ,
+.Nm mkostemp ,
+.Nm mkostemps ,
+.Nm mkostempsat_np
+.Nd 生成临时文件名（唯一）
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In unistd.h
+.Ft char *
+.Fo mktemp
+.Fa "char *template"
+.Fc
+.Ft int
+.Fo mkstemp
+.Fa "char *template"
+.Fc
+.Ft char *
+.Fo mkdtemp
+.Fa "char *template"
+.Fc
+.Ft char *
+.Fo mkdtempat_np
+.Fa "int dfd"
+.Fa "char *template"
+.Fc
+.Ft int
+.Fo mkstemps
+.Fa "char *template"
+.Fa "int suffixlen"
+.Fc
+.Ft int
+.Fo mkstempsat_np
+.Fa "int dfd"
+.Fa "char *template"
+.Fa "int suffixlen"
+.Fc
+.Ft int
+.Fo mkostemp
+.Fa "char *template"
+.Fa "int oflags"
+.Fc
+.Ft int
+.Fo mkostemps
+.Fa "char *template"
+.Fa "int suffixlen"
+.Fa "int oflags"
+.Fc
+.Ft int
+.Fo mkostempsat_np
+.Fa "int dfd"
+.Fa "char *template"
+.Fa "int suffixlen"
+.Fa "int oflags"
+.Fc
+.Sh DESCRIPTION
+.Fn mktemp
+函数接受给定的文件名模板，
+并覆盖其中一部分以生成文件名。
+此文件名保证在调用该函数时不存在，
+且适合应用程序使用。
+模板可以是末尾附带若干个
+.Ql X
+的任意文件名，
+例如
+.Pa /tmp/temp.XXXXXX
+的形式。
+末尾的
+.Ql X
+会被替换为唯一的字母数字组合。
+.Fn mktemp
+能返回的唯一文件名数量取决于所提供的
+.Ql X
+个数；
+六个
+.Ql X
+将使
+.Fn mktemp
+从 56800235584（62 ** 6）个可能的临时文件名中选出一个。
+.Pp
+.Fn mkstemp
+函数对模板执行相同的替换并创建该模板文件，
+权限模式为 0600，
+并返回一个以读写模式打开的文件描述符。
+这避免了检测文件是否存在与打开使用之间的竞态条件。
+.Pp
+.Fn mkdtemp
+函数对模板执行与
+.Fn mktemp
+相同的替换，
+并创建权限模式为 0700 的模板目录。
+.Pp
+.Fn mkostemp
+函数与
+.Fn mkstemp
+类似，
+但允许指定额外的
+.Xr open 2
+标志（定义于
+.In fcntl.h
+中）。
+允许使用的标志为
+.Dv O_APPEND ,
+.Dv O_SHLOCK ,
+.Dv O_EXLOCK
+和
+.Dv O_CLOEXEC
+这四个。
+.Pp
+.Fn mkstemps
+和
+.Fn mkostemps
+函数的作用分别与
+.Fn mkstemp
+和
+.Fn mkostemp
+相同，
+但允许模板中包含后缀。
+模板应采用
+.Pa /tmp/tmpXXXXXXsuffix
+的形式。
+调用
+.Fn mkstemps
+和
+.Fn mkostemps
+函数时需传入后缀字符串的长度。
+.Pp
+.Fn mkdtempat_np ,
+.Fn mkstempsat_np
+和
+.Fn mkostempsat_np
+函数的作用分别与
+.Fn mkdtemp ,
+.Fn mkstemps
+和
+.Fn mkostemps
+相同，
+但当
+.Ar path
+指定相对路径时除外。
+在这种情况下，
+该路径被视为相对于文件描述符
+.Ar fd
+所关联的目录，
+而非当前工作目录。
+.Sh RETURN VALUES
+.Fn mktemp
+和
+.Fn mkdtemp
+函数在成功时返回指向模板的指针，
+失败时返回
+.Dv NULL
+值。
+若无法创建合适的文件，
+.Fn mkstemp ,
+.Fn mkostemp ,
+.Fn mkstemps
+和
+.Fn mkostemps
+函数均返回 \-1。
+若任一调用失败，
+错误代码将存入全局变量
+.Va errno
+中。
+.Sh ERRORS
+.Fn mkstemp ,
+.Fn mkostemp ,
+.Fn mkstemps ,
+.Fn mkostemps
+和
+.Fn mkdtemp
+函数可能会将
+.Va errno
+设置为以下值之一：
+.Bl -tag -width Er
+.It Bq Er ENOTDIR
+模板中的路径名部分不是一个已存在的目录。
+.El
+.Pp
+.Fn mkostemp
+和
+.Fn mkostemps
+函数还可能会将
+.Va errno
+设置为以下值：
+.Bl -tag -width Er
+.It Bq Er EINVAL
+参数
+.Fa oflags
+无效。
+.El
+.Pp
+.Fn mkstemp ,
+.Fn mkostemp ,
+.Fn mkstemps ,
+.Fn mkostemps
+和
+.Fn mkdtemp
+函数还可能会将
+.Va errno
+设置为
+.Xr stat 2
+函数所指定的任意值。
+.Pp
+.Fn mkstemp ,
+.Fn mkostemp ,
+.Fn mkstemps
+和
+.Fn mkostemps
+函数还可能会将
+.Va errno
+设置为
+.Xr open 2
+函数所指定的任意值。
+.Pp
+.Fn mkdtemp
+函数还可能会将
+.Va errno
+设置为
+.Xr mkdir 2
+函数所指定的任意值。
+.Sh NOTES
+导致核心转储的一个常见问题是程序员将只读字符串传入
+.Fn mktemp ,
+.Fn mkstemp ,
+.Fn mkstemps
+或
+.Fn mkdtemp
+函数中。
+这种情况在
+.St -isoC
+编译器普及之前开发的程序中十分常见。
+例如，
+以
+.Qq /tmp/tempfile.XXXXXX
+作为参数调用
+.Fn mkstemp
+将会导致核心转储，
+因为
+.Fn mkstemp
+会尝试修改所传入的字符串常量。
+.Sh LEGACY SYNOPSIS
+.Fd #include <unistd.h>
+.Pp
+包含文件
+.In unistd.h
+对于所有函数而言都是必要且充分的。
+.Sh SEE ALSO
+.Xr chmod 2 ,
+.Xr getpid 2 ,
+.Xr mkdir 2 ,
+.Xr open 2 ,
+.Xr stat 2 ,
+.Xr compat 5
+.Sh STANDARDS
+.Fn mkstemp
+和
+.Fn mkdtemp
+函数预计符合
+.St -p1003.1-2008
+标准。
+.Fn mktemp
+函数预计符合
+.St -p1003.1-2001
+标准，
+且未被
+.St -p1003.1-2008
+标准所规定。
+.Fn mkostemp ,
+.Fn mkstemps
+和
+.Fn mkostemps
+函数不符合任何标准。
+.Sh HISTORY
+.Fn mktemp
+函数出现在
+.At v7
+中。
+.Fn mkstemp
+函数出现在
+.Bx 4.4
+中。
+.Fn mkdtemp
+函数最早出现在
+.Ox 2.2
+中，
+随后出现在
+.Fx 3.2
+中。
+.Fn mkstemps
+函数最早出现在
+.Ox 2.4
+中，
+随后出现在
+.Fx 3.4
+中。
+.Fn mkostemp
+和
+.Fn mkostemps
+函数出现在 OS X 10.12 中。
+.Sh BUGS
+此类函数生成的文件名可以被猜测，
+尽管使用大量
+.Ql X
+来增加可能的临时文件名数量时，
+该风险会降至最低。
+这使得
+.Fn mktemp
+中的竞态条件从安全角度看尤为危险：
+在检测文件是否存在（调用
+.Fn mktemp
+函数时）与随后在用户应用程序中打开使用之间存在竞争。
+只要可行，
+就应当改用
+.Fn mkstemp
+或
+.Fn mkostemp
+函数，
+因为它们不存在该竞态条件。
+如果无法使用
+.Fn mkstemp
+函数，
+则应当使用
+.Xr open 2
+的
+.Dv O_EXCL
+标志来创建
+.Fn mktemp
+所生成的文件名，
+并检查该调用的返回状态是否失败。
+当攻击者意图篡改或读取文件内容而提前创建了该文件时，
+这能确保程序不会盲目继续执行。

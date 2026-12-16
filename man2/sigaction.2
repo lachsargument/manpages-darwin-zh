@@ -1,0 +1,644 @@
+.\" Copyright (c) 1980, 1990, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"	From: @(#)sigaction.2	8.2 (Berkeley) 4/3/94
+.\" $FreeBSD: src/lib/libc/sys/sigaction.2,v 1.48 2003/03/24 16:07:19 charnier Exp $
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/sigaction.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-15
+.Dd September 18, 2008 
+.Dt SIGACTION 2
+.Os
+.Sh NAME
+.Nm sigaction
+.Nd 软件信号机制
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In signal.h
+.Bd -literal
+
+struct  sigaction {
+        union __sigaction_u __sigaction_u;  /* signal handler */
+        sigset_t sa_mask;               /* signal mask to apply */
+        int     sa_flags;               /* see signal options below */
+};
+
+union __sigaction_u {
+	void    (*__sa_handler)(int);
+	void    (*__sa_sigaction)(int, siginfo_t *,
+		       void *);
+};
+
+#define	sa_handler	__sigaction_u.__sa_handler
+#define	sa_sigaction	__sigaction_u.__sa_sigaction
+
+.Ed
+.Ft int
+.Fo sigaction
+.Fa "int sig"
+.Fa "const struct sigaction *restrict act"
+.Fa "struct sigaction *restrict oact"
+.Fc
+.Sh DESCRIPTION
+系统定义了一组可投递给进程的信号。
+信号投递类似于硬件中断的发生：
+该信号通常会被阻塞，
+不会再次发生，
+当前进程上下文会被保存，
+并构建新的上下文。
+进程可指定一个
+.Em 处理函数
+来接收信号，
+也可指定将信号设为
+.Em 忽略
+状态。
+进程也可指定在信号发生时，
+由系统执行默认动作。
+信号也可处于
+.Em 阻塞
+状态，
+此时其投递将推迟到
+.Em 解除阻塞
+为止。
+投递时执行的动作在投递发生时决定。
+通常，
+信号处理函数在进程当前栈上执行。
+这可按处理函数逐一更改，
+使信号在专用的
+.Em 信号栈
+上处理。
+.Pp
+信号例程执行时，
+触发调用的信号通常处于
+.Em 阻塞
+状态，
+但其他信号仍可能发生。
+全局
+.Em 信号掩码
+定义了当前被阻塞而无法投递给进程的信号集合。
+进程的信号掩码由其父进程的掩码初始化（通常为空）。
+它可通过调用
+.Xr sigprocmask 2
+来修改，
+或在向进程投递信号时修改。
+.Pp
+当进程出现信号条件时，
+该信号会被加入进程的待决信号集。
+如果进程当前未将该信号设为
+.Em 阻塞
+状态，
+则会将其投递给该进程。
+每当进程进入操作系统时都可能投递信号，
+例如在系统调用、缺页、陷阱或时钟中断期间。
+如果多个信号同时准备就绪待投递，
+任何可能由陷阱引起的信号会最先投递。
+其他信号也可能同时处理，
+且看似会在前一处理函数执行首条指令前将其打断。
+待决信号集由
+.Xr sigpending 2
+系统调用返回。
+当投递一个被捕获的信号时，
+系统会保存进程的当前状态，
+计算新的信号掩码（如下所述），
+并调用信号处理函数。
+对处理函数的调用经过安排，
+若信号处理例程正常返回，
+进程将从信号投递前的上下文恢复执行。
+如果进程希望在另一上下文中恢复执行，
+则必须自行安排恢复先前的上下文。
+.Pp
+当向进程投递信号时，
+系统会安装新的信号掩码，
+在信号处理函数运行期间生效，
+或持续至调用
+.Xr sigprocmask 2
+系统调用为止。
+该掩码由当前信号掩码、待投递信号及处理函数掩码取并集构成。
+.Pp
+.Fn sigaction
+系统调用为
+.Fa sig
+指定的信号指派动作。
+如果
+.Fa act
+非零，
+则它指定投递该信号时所用的动作
+.Dv ( SIG_DFL ,
+.Dv SIG_IGN ,
+或处理例程)以及掩码。
+如果
+.Fa oact
+非零，
+则将该信号先前的处理信息返回给用户。
+.Pp
+信号处理函数一旦安装，
+通常会一直保持安装状态，
+直到再次执行
+.Fn sigaction
+系统调用或执行
+.Xr execve 2
+为止。
+可通过将
+.Fa sa_handler
+设为
+.Dv SIG_DFL
+来恢复信号特定的默认动作。
+默认动作包括终止进程（可能伴随核心转储）；
+不执行任何操作；
+停止进程；
+或继续运行进程。
+各信号的默认动作请参阅下方的信号列表。
+若
+.Fa sa_handler
+为
+.Dv SIG_DFL ,
+且该信号的默认动作为丢弃信号，
+则若存在待决信号，
+即使该信号已被屏蔽也会被丢弃。
+若将
+.Fa sa_handler
+设为
+.Dv SIG_IGN
+则当前与待决的该信号实例均会被忽略并丢弃。
+.Pp
+可通过设置
+.Va sa_flags
+来指定选项。
+各标志位的含义如下：
+.Bl -tag -offset indent -width SA_RESETHANDXX
+.It Dv SA_NOCLDSTOP
+在为
+.Dv SIGCHLD
+信号安装捕获函数时若设置了此位，
+则仅在子进程退出时生成
+.Dv SIGCHLD
+信号，
+而不在子进程停止时生成。
+.It Dv SA_NOCLDWAIT
+在为
+.Dv SIGCHLD
+信号调用
+.Fn sigaction
+时若设置了此位，
+当调用方的子进程退出时，
+系统不会创建僵尸进程。
+若调用方随后发起
+.Xr wait 2
+调用（或等效调用），
+它会阻塞直到调用方的所有子进程终止，
+然后返回值 -1 并将 errno 设为
+.Er ECHILD .
+.It Dv SA_ONSTACK
+若设置了此位，
+系统将在由
+.Xr sigaltstack 2
+指定的
+.Em 信号栈
+上向进程投递该信号。
+.It Dv SA_NODEFER
+若设置了此位，
+在处理函数执行期间，
+不再屏蔽所投递信号的后续发生。
+.It Dv SA_RESETHAND
+若设置了此位，
+在投递信号的瞬间，
+处理函数会被重置为
+.Dv SIG_DFL .
+.It Dv SA_RESTART
+请参阅下文段落。
+.It Dv SA_SIGINFO
+若设置了此位，
+则假定处理函数由
+struct sigaction
+的
+.Dv sa_sigaction
+成员指向，
+并应符合上方或下方
+.Sx EXAMPLES
+中的原型。
+指派
+.Dv SIG_DFL
+或
+.Dv SIG_IGN
+时不应设置此位。
+.El
+.Pp
+如果在下列系统调用期间捕获到信号，
+该调用可能被迫以错误
+.Er EINTR
+终止，
+可能返回少于请求量的数据传输，
+也可能被重启。
+可通过在
+.Va sa_flags
+中设置
+.Dv SA_RESTART
+位来请求重启待决调用。
+在通信通道或慢速设备（如终端，而非普通文件）上，
+受影响的系统调用包括
+.Xr open 2 ,
+.Xr read 2 ,
+.Xr write 2 ,
+.Xr sendto 2 ,
+.Xr recvfrom 2 ,
+.Xr sendmsg 2
+和
+.Xr recvmsg 2
+以及处于
+.Xr wait 2
+或
+.Xr ioctl 2
+期间的调用。
+不过，已提交执行的调用不会被重启，
+而是返回部分成功（例如较短的读取计数）。
+.Pp
+在执行
+.Xr fork 2
+或
+.Xr vfork 2
+之后，
+所有信号、信号掩码、信号栈以及重启/中断标志均由子进程继承。
+.Pp
+.Xr execve 2
+系统调用会为所有先前被捕获的信号恢复默认动作，
+并将所有信号重置为在用户栈上捕获。
+被忽略的信号仍保持忽略；
+信号掩码保持不变；
+会重启待决系统调用的信号将继续保持该行为。
+.Pp
+以下是所有信号的列表，
+其名称与头文件
+.Aq Pa signal.h
+中的定义一致：
+.Bl -column SIGVTALARMXX "create core imagexxx"
+.It Sy "名称	默认动作	描述"
+.It Dv SIGHUP No "	终止进程" "	终端线路挂断"
+.It Dv SIGINT No "	终止进程" "	中断程序"
+.It Dv SIGQUIT No "	生成核心映像" "	退出程序"
+.It Dv SIGILL No "	生成核心映像" "	非法指令"
+.It Dv SIGTRAP No "	生成核心映像" "	跟踪陷阱"
+.It Dv SIGABRT No "	生成核心映像" Ta Xr abort 3
+调用（旧称
+.Dv SIGIOT
+信号）
+.It Dv SIGEMT No "	生成核心映像" "	执行了模拟指令"
+.It Dv SIGFPE No "	生成核心映像" "	浮点异常"
+.It Dv SIGKILL No "	终止进程" "	杀死程序"
+.It Dv SIGBUS No "	生成核心映像" "	总线错误"
+.It Dv SIGSEGV No "	生成核心映像" "	段错误"
+.It Dv SIGSYS No "	生成核心映像" "	调用了不存在的系统调用"
+.It Dv SIGPIPE No "	终止进程" "	向无读者的管道写入"
+.It Dv SIGALRM No "	终止进程" "	实时定时器超时"
+.It Dv SIGTERM No "	终止进程" "	软件终止信号"
+.It Dv SIGURG No "	丢弃信号" "	套接字上出现紧急情况"
+.It Dv SIGSTOP No "	停止进程" "	停止（不可被捕获或忽略）"
+.It Dv SIGTSTP No "	停止进程" "	键盘生成的停止信号"
+.It Dv SIGCONT No "	丢弃信号" "	停止后继续运行"
+.It Dv SIGCHLD No "	丢弃信号" "	子进程状态已改变"
+.It Dv SIGTTIN No "	停止进程" "	后台尝试从控制终端读取"
+.It Dv SIGTTOU No "	停止进程" "	后台尝试向控制终端写入"
+.It Dv SIGIO No "	丢弃信号" Tn "	I/O"
+可在描述符上进行（参见
+.Xr fcntl 2
+所述）
+.It Dv SIGXCPU No "	终止进程" "	超出 CPU 时间限制（参见"
+.Xr setrlimit 2
+所述）
+.It Dv SIGXFSZ No "	终止进程" "	超出文件大小限制（参见"
+.Xr setrlimit 2
+所述）
+.It Dv SIGVTALRM No "	终止进程" "	虚拟时间闹钟（参见"
+.Xr setitimer 2
+所述）
+.It Dv SIGPROF No "	终止进程" "	性能分析定时器闹钟（参见"
+.Xr setitimer 2
+所述）
+.It Dv SIGWINCH No "	丢弃信号" "	窗口大小改变"
+.It Dv SIGINFO No "	丢弃信号" "	键盘发起的状态请求"
+.It Dv SIGUSR1 No "	终止进程" "	用户定义信号 1"
+.It Dv SIGUSR2 No "	终止进程" "	用户定义信号 2"
+.El
+.Sh NOTE
+在
+.Fa act
+中指定的
+.Fa sa_mask
+字段不允许阻塞
+.Dv SIGKILL
+或
+.Dv SIGSTOP
+信号。
+任何这样做的尝试都会被静默忽略。
+.Pp
+下列函数要么是可重入的，
+要么不可被信号中断，
+并且是异步信号安全的。
+因此，
+应用程序可以不受限制地从信号捕获函数中调用它们：
+.Pp
+基本接口：
+.Pp
+.Fn _exit ,
+.Fn access ,
+.Fn alarm ,
+.Fn cfgetispeed ,
+.Fn cfgetospeed ,
+.Fn cfsetispeed ,
+.Fn cfsetospeed ,
+.Fn chdir ,
+.Fn chmod ,
+.Fn chown ,
+.Fn close ,
+.Fn creat ,
+.Fn dup ,
+.Fn dup2 ,
+.Fn execle ,
+.Fn execve ,
+.Fn fcntl ,
+.Fn fork ,
+.Fn fpathconf ,
+.Fn fstat ,
+.Fn fsync ,
+.Fn getegid ,
+.Fn geteuid ,
+.Fn getgid ,
+.Fn getgroups ,
+.Fn getpgrp ,
+.Fn getpid ,
+.Fn getppid ,
+.Fn getuid ,
+.Fn kill ,
+.Fn link ,
+.Fn lseek ,
+.Fn mkdir ,
+.Fn mkfifo ,
+.Fn open ,
+.Fn pathconf ,
+.Fn pause ,
+.Fn pipe ,
+.Fn raise ,
+.Fn read ,
+.Fn rename ,
+.Fn rmdir ,
+.Fn setgid ,
+.Fn setpgid ,
+.Fn setsid ,
+.Fn setuid ,
+.Fn sigaction ,
+.Fn sigaddset ,
+.Fn sigdelset ,
+.Fn sigemptyset ,
+.Fn sigfillset  ,
+.Fn sigismember ,
+.Fn signal ,
+.Fn sigpending ,
+.Fn sigprocmask ,
+.Fn sigsuspend ,
+.Fn sleep ,
+.Fn stat ,
+.Fn sysconf ,
+.Fn tcdrain ,
+.Fn tcflow ,
+.Fn tcflush ,
+.Fn tcgetattr ,
+.Fn tcgetpgrp ,
+.Fn tcsendbreak ,
+.Fn tcsetattr ,
+.Fn tcsetpgrp ,
+.Fn time ,
+.Fn times ,
+.Fn umask ,
+.Fn uname ,
+.Fn unlink ,
+.Fn utime ,
+.Fn wait ,
+.Fn waitpid ,
+.Fn write .
+.Pp
+实时接口：
+.Pp
+.Fn aio_error ,
+.Fn sigpause ,
+.Fn aio_return ,
+.Fn aio_suspend ,
+.Fn sem_post ,
+.Fn sigset .
+.Pp
+ANSI C 接口：
+.Pp
+.Fn strcpy ,
+.Fn strcat ,
+.Fn strncpy ,
+.Fn strncat
+以及可能的其他一些函数。
+.Pp
+扩展接口：
+.Pp
+.Fn strlcpy ,
+.Fn strlcat .
+.Pp
+未列入上述列表的所有函数均被视为对信号不安全。
+也就是说，
+从信号处理函数中调用此类函数属于未定义行为。
+不过一般来说，
+信号处理函数除了设置标志之外几乎不应做其他操作；
+大多数其他操作都是不安全的。
+.Pp
+此外，良好的做法是先保存全局变量
+.Va errno
+的副本，
+并在从信号处理函数返回前将其恢复。
+这可以防止信号处理函数内部调用的函数设置
+.Va errno
+而产生副作用。
+.Sh RETURN VALUES
+该函数成功时返回 0；
+否则返回 \-1，
+并设置全局变量 errno 以指示错误。
+.Sh EXAMPLES
+处理函数可能匹配以下三种原型之一：
+.Bl -tag -offset indent -width short
+.It ANSI C：
+.Ft void
+.Fn handler int ;
+.It POSIX SA_SIGINFO：
+.Ft void
+.Fn handler int "siginfo_t *info" "ucontext_t *uap" ;
+.El
+.Pp
+如果在标志中设置了 SA_SIGINFO 位，
+处理函数应匹配 SA_SIGINFO 原型。
+此时应由
+.Dv struct sigaction
+的
+.Dv sa_sigaction
+成员指向它。
+注意，不应通过这种方式指派 SIG_DFL 或 SIG_IGN。
+.Pp
+若未设置 SA_SIGINFO 标志，
+处理函数应匹配 ANSI C 或传统
+.Bx
+原型，
+并由
+.Dv struct sigaction
+的
+.Dv sa_handler
+成员指向。
+实际上，
+.Fx
+始终会传入后者的三个参数，
+且由于 ANSI C 原型是其子集，
+两种原型都能正常工作。
+在
+.Fx
+头文件中，
+.Dv sa_handler
+成员的声明采用 ANSI C 形式（POSIX 所要求），
+因此需要将
+.Bx
+风格的函数指针进行类型转换，
+才能在编译时不产生警告。
+传统的
+.Bx
+风格不可移植，
+且因其功能是 SA_SIGINFO 处理函数的完整子集，
+故已弃用该用法。
+.Pp
+.Fa sig
+参数为信号编号，
+即 <signal.h> 中的
+.Dv SIG...
+值之一。
+.Pp
+.Bx
+风格处理函数的
+.Fa code
+参数以及 SA_SIGINFO 处理函数中
+.Dv info
+参数的
+.Dv si_code
+成员均包含一个解释信号原因的数字代码，
+通常是 <sys/signal.h> 中的
+.Dv SI_...
+值之一，
+或是特定于某个信号的代码，
+即例如 SIGFPE 对应的
+.Dv FPE_...
+值之一。
+.Pp
+POSIX SA_SIGINFO 处理函数的
+.Fa uap
+参数指向一个 ucontext_t 实例。
+.Sh ERRORS
+若发生以下情况之一，
+.Fn sigaction
+系统调用将失败且不会安装新的信号处理函数：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EFAULT
+.Fa act
+或
+.Fa oact
+指向不属于进程地址空间有效部分的内存。
+.\" ===========
+.It Bq Er EINVAL
+.Fa sig
+参数不是有效的信号编号。
+.\" ===========
+.It Bq Er EINVAL
+尝试忽略
+.Dv SIGKILL
+或
+.Dv SIGSTOP
+信号，
+或者为其提供处理函数。
+.\" ===========
+.It Bq Er EINVAL
+对于无法被捕获或忽略（或两者皆不可）的信号，
+尝试将其动作设为 SIG_DFL。
+.El
+.Sh STANDARDS
+.Fn sigaction
+系统调用预期符合
+.St -p1003.1-90
+标准。
+.Dv SA_ONSTACK
+与
+.Dv SA_RESTART
+标志属于 Berkeley 扩展，
+下列信号也是如此：
+.Dv SIGTRAP ,
+.Dv SIGEMT ,
+.Dv SIGBUS ,
+.Dv SIGSYS ,
+.Dv SIGURG ,
+.Dv SIGIO ,
+.Dv SIGXCPU ,
+.Dv SIGXFSZ ,
+.Dv SIGVTALRM ,
+.Dv SIGPROF ,
+.Dv SIGWINCH
+与
+.Dv SIGINFO
+信号。
+这些信号在大多数源自
+.Bx
+的系统上均可用。
+.Dv SA_NODEFER
+与
+.Dv SA_RESETHAND
+标志旨在实现与其他操作系统的向后兼容。
+.Dv SA_NOCLDSTOP
+与
+.Dv SA_NOCLDWAIT
+.\" and
+.\" SA_SIGINFO
+标志则是其他操作系统中常见的功能选项。
+.Sh SEE ALSO
+.Xr kill 1 ,
+.Xr kill 2 ,
+.Xr ptrace 2 ,
+.Xr sigaltstack 2 ,
+.Xr sigblock 2 ,
+.Xr sigpause 2 ,
+.Xr sigpending 2 ,
+.Xr sigprocmask 2 ,
+.Xr sigsetmask 2 ,
+.Xr sigsuspend 2 ,
+.Xr sigvec 2 ,
+.Xr wait 2 ,
+.Xr fpsetmask 3 ,
+.Xr setjmp 3 ,
+.Xr siginterrupt 3 ,
+.Xr sigsetops 3 ,
+.Xr ucontext 3 ,
+.Xr tty 4

@@ -1,0 +1,469 @@
+.\"	$NetBSD: rename.2,v 1.7 1995/02/27 12:36:15 cgd Exp $
+.\"
+.\" Copyright (c) 1983, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)rename.2	8.1 (Berkeley) 6/4/93
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/rename.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-15
+.Dd June 3, 2021
+.Dt RENAME 2
+.Os BSD 4.2
+.Sh NAME
+.Nm rename ,
+.Nm renameat ,
+.Nm renamex_np ,
+.Nm renameatx_np
+.Nd 更改文件的名称
+.Sh SYNOPSIS
+.Fd #include <stdio.h>
+.Ft int
+.Fo rename
+.Fa "const char *old"
+.Fa "const char *new"
+.Fc
+.Ft int
+.Fn renameat "int fromfd" "const char *from" "int tofd" "const char *to"
+.Ft int
+.Fn renamex_np "const char *from" "const char *to" "unsigned int flags"
+.Ft int
+.Fn renameatx_np "int fromfd" "const char *from" "int tofd" "const char *to" "unsigned int flags"
+.Sh DESCRIPTION
+.Fn rename
+系统调用会将名为
+.Fa old
+的链接以
+.Fa new
+重新命名。
+如果
+.Fa new
+已存在，
+则会先将其移除。
+.Fa old
+与
+.Fa new
+必须属于同一类型（即两者必须同为目录或非目录），
+且必须位于同一文件系统上。
+.Pp
+.Fn rename
+系统调用保证始终存在一个
+.Fa new
+的实例，
+即使系统在操作过程中崩溃也是如此。
+.Pp
+如果
+.Fa old
+的最后一个路径分量是符号链接，
+则重命名的是该符号链接，
+而非其指向的文件或目录。
+.Pp
+除非
+.Fa from
+或
+.Fa to
+指定了相对路径，
+否则
+.Fn renameat
+系统调用与
+.Fn rename
+等效。
+如果
+.Fa from
+是相对路径，
+则待重命名文件相对于文件描述符
+.Fa fromfd
+关联的目录定位，
+而非当前工作目录。
+如果
+.Fa to
+是相对路径，
+处理方式相同，
+仅改为相对于与
+.Fa tofd
+关联的目录。
+如果将特殊值
+.Dv AT_FDCWD
+传入
+.Fn renameat
+的
+.Fa fromfd
+或
+.Fa tofd
+参数，
+则在确定对应路径参数的文件时使用当前工作目录。
+.Pp
+.Fn renamex_np
+与
+.Fn renameatx_np
+系统调用与其对应的系统调用类似，
+区别在于它们接受一个
+.Fa flags
+参数。
+.Fa flags
+的值通过设置以下位来构造：
+.Bl -tag -width VOL_CAP_INT_RENAME_EXCL
+.It Dv RENAME_SWAP
+在支持该标志的文件系统上（参见
+.Xr getattrlist 2
+.Dv VOL_CAP_INT_RENAME_SWAP Ns ），
+它会使源与目标以原子方式交换。
+源与目标无需属于同一类型，
+即可以将文件与目录互换。
+若与
+.Dv RENAME_EXCL
+进行按位或运算，
+则返回 EINVAL。
+.It Dv RENAME_EXCL
+在支持该标志的文件系统上（参见
+.Xr getattrlist 2
+.Dv VOL_CAP_INT_RENAME_EXCL Ns ），
+若目标已存在，
+则会返回
+.Dv EEXIST
+错误。
+若与
+.Dv RENAME_SWAP
+进行按位或运算，
+则返回 EINVAL。
+.It Dv RENAME_NOFOLLOW_ANY
+如果在路径名解析过程中遇到任何符号链接，
+则返回错误。
+.It Dv RENAME_RESOLVE_BENEATH
+如果
+.Fa from
+或
+.Fa to
+不位于起始目录下的目录层级结构中，
+则返回错误。
+.El
+.Sh CAVEATS
+如果文件系统图中存在环路，
+系统可能会发生死锁。
+这种环路表现为：
+目录
+.Ql Pa a
+中的某个条目如
+.Ql Pa a/foo
+是指向目录
+.Ql Pa b
+的硬链接，
+而目录
+.Ql Pa b
+中的某个条目如
+.Ql Pa b/bar
+是指向目录
+.Ql Pa a
+的硬链接。
+当存在此类环路，
+且两个独立进程分别尝试执行
+.Ql rename a/foo b/bar
+和
+.Ql rename b/bar a/foo
+操作时，
+系统在尝试锁定这两个目录以进行修改时可能会发生死锁。
+.Pp
+是否支持指向目录的硬链接取决于底层文件系统的具体实现。
+.Pp
+建议管理员将底层文件系统中的所有目录硬链接替换为符号链接，
+以避免出现死锁的可能。
+.Pp
+将文件或目录移动或重命名到具有可继承 ACL 的目录中，
+不会在该文件或目录上设置 ACL。
+请结合使用
+.Xr acl 3
+与
+.Fn rename
+来为该文件或目录设置 ACL。
+.Sh RETURN VALUES
+如果操作成功，
+则返回 0；
+否则
+.Fn rename
+返回 -1，
+且全局变量
+.Va errno
+指示失败的原因。
+.Sh ERRORS
+如果发生以下任何情况，
+.Fn rename
+系统调用将失败且不会影响任一参数文件：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EACCES
+任一路径前缀中的某个分量拒绝搜索权限。
+.\" ===========
+.It Bq Er EACCES
+请求的操作需要在目录（例如
+.Fa new 、
+new/.. 或 old/..）中执行写入，
+但该目录的权限模式不允许此操作。
+.\" ===========
+.It Bq Er EACCES
+.Fa old
+是一个目录，
+且该目录或命名空间中的某个后代处于打开状态，
+同时文件系统格式不支持重命名含打开后代的目录（参见
+.Xr getattrlist 2
+.Dv VOL_CAP_INT_RENAME_OPENFAIL Ns ）。
+.\" ===========
+.It Bq Er EDQUOT
+无法扩展用于存放新名称条目的目录，
+因为用户在该目录所在文件系统上的磁盘块配额已耗尽。
+.\" ===========
+.It Bq Er EEXIST
+.Fa flags
+设置了
+.Dv RENAME_EXCL
+标志，
+但
+.Fa new
+已存在。
+.\" ===========
+.It Bq Er EFAULT
+.Em 路径
+指向进程已分配地址空间之外。
+.\" ===========
+.It Bq Er EINVAL
+.Fa Old
+是
+.Fa new
+的父目录，
+或试图重命名
+.Ql \&.
+或
+.Ql \&..
+条目。
+如果使用了
+.Dv RENAME_SWAP
+标志，
+且
+.Fa new
+是
+.Fa old
+的父目录，
+同样会返回
+.Dv EINVAL
+错误。
+如果在
+.Fa flags
+中同时设置了 RENAME_SWAP 和 RENAME_EXCL 位，
+则将返回
+.Dv EINVAL
+错误。
+.\" ===========
+.It Bq Er EINVAL
+.Fa flags
+包含无效值。
+.\" ===========
+.It Bq Er EIO
+在创建或更新目录条目时发生 I/O 错误。
+.\" ===========
+.It Bq Er EISDIR
+.Fa new
+是目录，
+但
+.Fa old
+不是目录。
+.\" ===========
+.It Bq Er ELOOP
+在转换任一路径名时遇到过多符号链接。
+这表明存在循环的符号链接。
+.\" ===========
+.It Bq Er ELOOP
+如果传入了 RENAME_NOFOLLOW_ANY，
+且在转换任一路径名时遇到了符号链接。
+.\" ===========
+.It Bq Er ENOTCAPABLE
+传入了 RENAME_RESOLVE_BENEATH，
+且
+.Fa from
+或
+.Fa to
+不位于起始目录下的目录层级结构中。
+.\" ===========
+.It Bq Er ENAMETOOLONG
+路径名中的某个分量超过
+.Dv {NAME_MAX}
+个字符，
+或整个路径名超过
+.Dv {PATH_MAX}
+个字符。
+.\" ===========
+.It Bq Er ENOENT
+.Fa old
+路径中的某个分量不存在，
+或
+.Fa new
+的某个路径前缀不存在。
+.\" ===========
+.It Bq Er ENOENT
+.Fa flags
+设置了
+.Dv RENAME_SWAP
+标志，
+但
+.Fa new
+不存在。
+.\" ===========
+.It Bq Er ENOSPC
+无法扩展用于存放新名称条目的目录，
+因为该目录所在的文件系统已没有剩余空间。
+.\" ===========
+.It Bq Er ENOTDIR
+任一路径前缀中的某个分量不是目录。
+.\" ===========
+.It Bq Er ENOTDIR
+.Fa old
+是目录，
+但
+.Fa new
+不是目录。
+.\" ===========
+.It Bq Er ENOTEMPTY
+.Fa New
+是一个目录且不为空。
+.\" ===========
+.It Bq Er ENOTSUP
+.Fa flags
+包含文件系统不支持的值。
+.\" ===========
+.It Bq Er EPERM
+包含
+.Fa old
+的目录带有粘滞位标记，
+且该目录和
+.Fa old
+均不属于有效用户 ID 所有。
+.\" ===========
+.It Bq Er EPERM
+.Fa new
+文件已存在，
+包含
+.Fa new
+的目录带有粘滞位标记，
+且该目录和
+.Fa new
+均不属于有效用户 ID 所有。
+.\" ===========
+.It Bq Er EROFS
+请求的链接操作需要写入只读文件系统上的目录。
+.\" ===========
+.It Bq Er EXDEV
+名为
+.Fa new
+的链接与名为
+.Fa old
+的文件位于不同的逻辑设备（文件系统）上。
+请注意，
+如果实现允许跨设备链接，
+则不会返回此错误码。
+.\" ===========
+.It Bq Er EDEADLK
+任一路径名中的某个分量指向需要实体化的
+.Dq 无数据
+目录，
+且当前线程或进程的 I/O 策略
+.Po 参见
+.Xr getiopolicy_np 3
+.Pc
+禁止对无数据目录进行实体化。
+.\" ===========
+.It Bq Er EDEADLK
+.Fa from
+路径名指向在移动到新位置之前必须实体化的
+.Dq 无数据
+文件或目录，
+且当前线程或进程的 I/O 策略
+.Po 参见
+.Xr getiopolicy_np 3
+.Pc
+禁止对文件或目录进行实体化。
+.El
+.Pp
+.Fn renameat
+和
+.Fn renameatx_np
+调用还可能因以下错误而失败：
+.Bl -tag -width Er
+.It Bq Er EBADF
+.Fa from
+参数未指定绝对路径，
+且
+.Fa fromfd
+参数既不是
+.Dv AT_FDCWD
+也不是为搜索而打开的有效文件描述符；
+或者
+.Fa to
+参数未指定绝对路径，
+且
+.Fa tofd
+参数既不是
+.Dv AT_FDCWD
+也不是为搜索而打开的有效文件描述符。
+.It Bq Er ENOTDIR
+.Fa from
+参数不是绝对路径，
+且
+.Fa fromfd
+既不是
+.Dv AT_FDCWD
+也不是与目录关联的文件描述符；
+或者
+.Fa to
+参数不是绝对路径，
+且
+.Fa tofd
+既不是
+.Dv AT_FDCWD
+也不是与目录关联的文件描述符。
+.El
+.Sh CONFORMANCE
+禁止重命名不允许写入的目录这一限制，
+源于 UFS 目录中都包含一个“..”条目。
+如果重命名目录会将其移动到另一个父目录，
+则需要更改该条目。
+.Pp
+这一限制已被推广为禁止重命名任何禁用写入的目录，
+即使此时无需更改“..”条目也是如此。
+为保持一致性，
+HFS+ 目录也模拟了这一行为。
+.Sh SEE ALSO
+.Xr open 2 ,
+.Xr symlink 7
+.Sh STANDARDS
+.Fn rename
+函数符合
+.St -p1003.1-88
+标准。
+.Fn renameat
+系统调用预期符合 POSIX.1-2008 标准。

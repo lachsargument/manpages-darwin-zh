@@ -1,0 +1,191 @@
+.\" Copyright (c) 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" This code is derived from software contributed to Berkeley by
+.\" Donn Seeley at BSDI.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"	@(#)setlocale.3	8.1 (Berkeley) 6/9/93
+.\" $FreeBSD$
+.\"
+.\" Simplified Chinese translation of Libc/locale/FreeBSD/setlocale.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd November 21, 2003
+.Dt SETLOCALE 3
+.Os
+.Sh NAME
+.Nm setlocale
+.Nd C 语言的自然语言格式化
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In locale.h
+.Ft char *
+.Fo setlocale
+.Fa "int category"
+.Fa "const char *locale"
+.Fc
+.Sh DESCRIPTION
+.Fn setlocale
+函数为特定的一组例程设置 C 库的自然语言格式化风格。
+每种这样的风格称为
+.Sq locale
+即区域设置，
+并通过以 C 字符串形式传入的适当名称来调用。
+.Pp
+.Fn setlocale
+函数可识别多种类别的例程。
+以下是各类别及其所选择的例程集合：
+.Bl -tag -width LC_MONETARY
+.It Dv LC_ALL
+整体设置整个区域设置。
+.It Dv LC_COLLATE
+为字符串排序例程设置区域设置。
+这会控制
+.Fn strcoll
+和
+.Fn strxfrm
+中的字母顺序。
+.It Dv LC_CTYPE
+为
+.Xr ctype 3
+和
+.Xr multibyte 3
+函数设置区域设置。
+这会控制大小写、字母或非字母字符等的识别。
+.It Dv LC_MESSAGES
+为消息目录设置区域设置，
+参见
+.Xr catopen 3
+函数。
+.It Dv LC_MONETARY
+为格式化货币值设置区域设置；
+这会影响
+.Fn localeconv
+函数。
+.It Dv LC_NUMERIC
+为格式化数字设置区域设置。
+这会控制
+.Fn printf
+和
+.Fn scanf
+等函数在输入输出浮点数时的小数点格式，
+以及
+.Fn localeconv
+返回的值。
+.It Dv LC_TIME
+为使用
+.Fn strftime
+函数格式化日期和时间设置区域设置。
+.El
+.Pp
+默认情况下仅定义了三种区域设置：
+表示本地环境的空字符串
+.Li \&"\|"
+以及表示 C 语言环境的
+.Li \&"C"
+和
+.Li \&"POSIX"
+区域设置。
+当
+.Fa locale
+参数为
+.Dv NULL
+时，
+.Fn setlocale
+会返回当前区域设置。
+当参数为
+.Li \&"\|"
+时，
+会根据环境变量 LANG 和 LC_* 来确定新区域设置的名称。
+如果这些环境变量产生的区域设置无效，
+则返回 NULL，
+且当前区域设置保持不变。
+默认情况下，
+C 程序以
+.Li \&"C"
+区域设置启动。
+.Fn setlocale
+是库中唯一设置区域设置的函数；
+区域设置绝不会作为其他例程的副作用而被改变。
+.Sh RETURN VALUES
+成功完成时，
+.Fn setlocale
+返回与所请求
+.Fa locale
+的指定
+.Fa category
+关联的字符串。
+如果给定的
+.Fa category
+与
+.Fa locale
+组合无意义，
+则
+.Fn setlocale
+函数返回
+.Dv NULL
+并且未能更改区域设置。
+.Sh FILES
+.Bl -tag -width /usr/share/locale/locale/category -compact
+.It Pa $PATH_LOCALE/ Ns Em locale/category
+.It Pa /usr/share/locale/ Ns Em locale/category
+用于区域设置
+.Em locale
+和类别
+.Em category
+的区域设置文件。
+.It Pa /usr/local/share/locale/ Ns Em locale/category
+用于区域设置
+.Em locale
+和类别
+.Em category
+的区域设置文件。
+.El
+.Sh ERRORS
+未定义任何错误。
+.Sh SEE ALSO
+.Xr colldef 1 ,
+.Xr mklocale 1 ,
+.Xr catopen 3 ,
+.Xr ctype 3 ,
+.Xr localeconv 3 ,
+.Xr multibyte 3 ,
+.Xr strcoll 3 ,
+.Xr strxfrm 3 ,
+.Xr euc 5 ,
+.Xr utf8 5 ,
+.Xr environ 7
+.Sh STANDARDS
+.Fn setlocale
+函数符合
+.St -isoC-99
+标准。
+.Sh HISTORY
+.Fn setlocale
+函数最早出现于
+.Bx 4.4
+版本。

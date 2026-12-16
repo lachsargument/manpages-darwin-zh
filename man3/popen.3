@@ -1,0 +1,216 @@
+.\" Copyright (c) 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)popen.3	8.2 (Berkeley) 5/3/95
+.\" $FreeBSD: src/lib/libc/gen/popen.3,v 1.16 2003/06/08 10:01:51 charnier Exp $
+.\"
+.\" Simplified Chinese translation of Libc/gen/FreeBSD/popen.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-15
+.Dd May 3, 1995
+.Dt POPEN 3
+.Os
+.Sh NAME
+.Nm pclose ,
+.Nm popen
+.Nd 进程
+.Tn I/O
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In stdio.h
+.Ft FILE *
+.Fo popen
+.Fa "const char *command"
+.Fa "const char *mode"
+.Fc
+.Ft int
+.Fo pclose
+.Fa "FILE *stream"
+.Fc
+.Sh DESCRIPTION
+.Fn popen
+函数创建双向管道、派生进程并调用 shell，
+以此
+.Dq 打开
+一个进程。
+父进程此前调用
+.Fn popen
+打开的所有流，
+都会在新子进程中关闭。
+历史上，
+.Fn popen
+基于单向管道实现；
+因此，
+许多
+.Fn popen
+实现仅允许
+.Fa mode
+参数指定读或写，
+而不能同时指定两者。
+由于现在
+.Fn popen
+改用双向管道实现，
+.Fa mode
+参数可以请求双向数据流。
+.Fa mode
+参数是指向以空字符结尾的字符串的指针，
+其值必须为
+.Ql r
+表示读取，
+.Ql w
+表示写入，
+或
+.Ql r+
+表示读写。
+.Pp
+.Fa command
+参数是指向以空字符结尾的字符串的指针，
+该字符串包含一条 shell 命令行。
+该命令使用
+.Fl c
+标志传递给
+.Pa /bin/sh
+运行；
+如有解释操作，
+均由该 shell 执行。
+.Pp
+.Fn popen
+的返回值在各方面都是普通的标准
+.Tn I/O
+流，
+只是它必须使用
+.Fn pclose
+而非
+.Fn fclose
+来关闭。
+写入此类流即写入该命令的标准输入；
+该命令的标准输出与调用
+.Fn popen
+的进程相同，
+除非命令自身对此做出更改。
+相反，
+从
+.Dq 通过 popen 打开的
+流中读取会读取该命令的标准输出，
+且该命令的标准输入与调用
+.Fn popen
+的进程相同。
+.Pp
+请注意，
+用于输出的
+.Fn popen
+流默认采用全缓冲。
+.Pp
+.Fn pclose
+函数会等待关联的进程终止；
+它返回由
+.Xr wait4 2
+所返回的命令退出状态。
+.Sh RETURN VALUES
+如果
+.Xr fork 2
+或
+.Xr pipe 2
+调用失败，
+或者无法分配内存，
+.Fn popen
+函数将返回
+.Dv NULL
+值。
+.Pp
+如果
+.Fa stream
+未关联到
+.Dq 通过 popen 打开的
+命令，
+如果
+.Fa stream
+已经处于
+.Dq 已通过 pclose 关闭的
+状态，
+或者如果
+.Xr wait4 2
+返回错误，
+.Fn pclose
+函数将返回 \-1。
+.Sh ERRORS
+.Fn popen
+函数不会可靠地设置
+.Va errno
+的值。
+.Sh SEE ALSO
+.Xr sh 1 ,
+.Xr fork 2 ,
+.Xr pipe 2 ,
+.Xr wait4 2 ,
+.Xr fclose 3 ,
+.Xr fflush 3 ,
+.Xr fopen 3 ,
+.Xr stdio 3 ,
+.Xr system 3
+.Sh BUGS
+由于以读取模式打开的命令，
+其标准输入与调用
+.Fn popen
+的进程共享查找偏移量，
+若原进程此前执行过带缓冲的读取，
+则该命令的输入位置可能与预期不符。
+同理，
+以写入模式打开的命令的输出，
+可能会与原进程的输出混杂在一起。
+后者可以通过在调用
+.Fn popen
+之前先调用
+.Xr fflush 3
+来避免。
+.Pp
+无法执行 shell、shell 无法执行命令，
+或命令立即退出这三种情况无法区分。
+唯一的提示是退出状态为 127。
+.Pp
+.Fn popen
+函数总是调用
+.Xr sh 1
+来执行，
+从不调用
+.Xr csh 1
+来执行。
+.Sh HISTORY
+.Fn popen
+和
+.Fn pclose
+函数出现于
+.At v7
+中。
+.Pp
+双向功能在
+.Fx 2.2.6
+中加入。

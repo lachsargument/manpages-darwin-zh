@@ -17,3 +17,16 @@ man3/stdio.3     Libc       Libc-1752.120.2        stdio/FreeBSD/stdio.3
 man3/strerror.3  Libc       Libc-1752.120.2        string/FreeBSD/strerror.3
 man3/string.3    Libc       Libc-1752.120.2        string/FreeBSD/string.3
 man3/strtol.3    Libc       Libc-1752.120.2        stdlib/FreeBSD/strtol.3
+
+# Second batch: the rest of ed.
+man1/ed.1        text_cmds    text_cmds-199         ed/ed.1
+man2/rename.2    xnu          xnu-12377.121.6       bsd/man/man2/rename.2
+man2/sigaction.2 xnu          xnu-12377.121.6       bsd/man/man2/sigaction.2
+man3/getopt.3    Libc         Libc-1752.120.2       stdlib/FreeBSD/getopt.3
+man3/mktemp.3    Libc         Libc-1752.120.2       stdio/FreeBSD/mktemp.3
+man3/popen.3     Libc         Libc-1752.120.2       gen/FreeBSD/popen.3
+man3/regex.3     Libc         Libc-1752.120.2       regex/FreeBSD/regex.3
+man3/setjmp.3    libplatform  libplatform-375.120.2 man/setjmp.3
+man3/setlocale.3 Libc         Libc-1752.120.2       locale/FreeBSD/setlocale.3
+man3/system.3    Libc         Libc-1752.120.2       stdlib/FreeBSD/system.3
+man7/re_format.7 Libc         Libc-1752.120.2       regex/FreeBSD/re_format.7
