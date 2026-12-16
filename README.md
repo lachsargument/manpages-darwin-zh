@@ -124,7 +124,9 @@ export LANG=en_US.UTF-8
 uv run tools/manzh.py check
 ```
 
-新增一页需要 [uv](https://docs.astral.sh/uv/)、Xcode 或 Command Line Tools，以及已登录的 Antigravity CLI。以 `open(2)` 为例：
+新增一页需要 [uv](https://docs.astral.sh/uv/)、Xcode 或 Command Line Tools，以及已登录的 Antigravity CLI。
+
+以 `open(2)` 为例：
 
 1. 在 `pages.txt` 里加一行，写明页面、来源仓库、版本标签和文件路径：
 
