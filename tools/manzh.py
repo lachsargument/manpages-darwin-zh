@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: BSD-2-Clause
 # /// script
 # requires-python = ">=3.11"
 # ///
@@ -64,9 +65,17 @@ ENGLISH_PART = re.compile(r" Ns (?:'?(?:s|th|nd|rd|st)|\\?-[a-z]+)$")
 NON_PREFIX = re.compile(r"^\.Pf non- ")
 # These expand to whole English sentences, so the translation spells them out.
 ENGLISH_MACROS = {"Rv", "Ex"}
+# Upstream typos that run English prose into macro arguments. The
+# translation fixes them, so they are compared in their fixed form.
+SOURCE_FIXES = {
+    ".Dv SIGTTIN signal, or if the process group of the reading": ".Dv SIGTTIN",
+    ".Va errno set to": ".Va errno",
+    ".Dv EOT NS 's": ".Dv EOT",
+}
 
 # Their arguments are prose, so only the number of uses can be compared.
-PROSE = set("Nd Ss It Em Sy Dq Sq Pq Qq Do Dc So Sc Po Pc Qo Qc No Ns D1 Dl An Bq Li Ql".split())
+# Sx names a subsection, and subsection titles are translated.
+PROSE = set("Nd Ss Sx It Em Sy Dq Sq Pq Qq Do Dc So Sc Po Pc Qo Qc No Ns D1 Dl An Bq Li Ql".split())
 STRUCTURE = set("Sh Ss Bl El It Bd Ed Pp".split())
 
 
@@ -175,7 +184,8 @@ def check(english: str, chinese: str) -> list[str]:
         problems.append("a .It Er line changed; keep its English message")
     if literal_blocks(old) != literal_blocks(new):
         problems.append("literal blocks changed")
-    old_macros, old_order = macro_lines(old)
+    fixed = "\n".join(SOURCE_FIXES.get(x, x) for x in old.splitlines())
+    old_macros, old_order = macro_lines(fixed)
     new_macros, new_order = macro_lines(new)
     problems += [f"missing macro line: .{line}" for line in (old_macros - new_macros)]
     problems += [f"unexpected macro line: .{line}" for line in (new_macros - old_macros)]
