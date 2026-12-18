@@ -1,0 +1,691 @@
+.\"	$OpenBSD: stat.2,v 1.3 1997/02/13 05:20:55 millert Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993, 1994
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)stat.2	8.3 (Berkeley) 4/19/94
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/stat.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd May 15, 2008
+.Dt STAT 2
+.Os
+.Sh NAME
+.Nm fstat ,
+.Nm fstat64 ,
+.Nm lstat ,
+.Nm lstat64 ,
+.Nm stat ,
+.Nm stat64 ,
+.Nm fstatat
+.Nd 获取文件状态
+.Sh SYNOPSIS
+.Fd #include <sys/stat.h>
+.Ft int
+.Fo fstat
+.Fa "int fildes"
+.Fa "struct stat *buf"
+.Fc
+.Ft int
+.Fo lstat
+.Fa "const char *restrict path"
+.Fa "struct stat *restrict buf"
+.Fc
+.Ft int
+.Fo stat
+.Fa "const char *restrict path"
+.Fa "struct stat *restrict buf"
+.Fc
+.Ft int
+.Fn fstatat "int fd" "const char *path" "struct stat *buf" "int flag"
+.Sh TRANSITIIONAL SYNOPSIS (NOW DEPRECATED)
+.Ft int
+.br
+.Fo fstat64
+.Fa "int fildes"
+.Fa "struct stat64 *buf"
+.Fc ;
+.sp
+.Ft int
+.br
+.Fo lstat64
+.Fa "const char *restrict path"
+.Fa "struct stat64 *restrict buf"
+.Fc ;
+.sp
+.Ft int
+.br
+.Fo stat64
+.Fa "const char *restrict path"
+.Fa "struct stat64 *restrict buf"
+.Fc ;
+.Sh DESCRIPTION
+.Fn stat
+函数获取由
+.Fa path
+所指向的文件的信息。
+不要求对指定文件具有读、写或执行权限，
+但路径名中通往该文件的所有目录都必须可搜索。
+.Pp
+.Fn lstat
+函数与
+.Fn stat
+类似，
+但指定文件为符号链接的情况除外；
+.Fn lstat
+返回该链接的信息，
+而
+.Fn stat
+返回该链接所引用文件的信息。
+对于符号链接，
+与文件类型宏一起使用时，
+st_mode 成员包含有效信息，
+且 st_size 成员包含符号链接中所含路径名的长度。
+文件模式位以及 stat 结构体其余成员的内容均未指定。
+st_size 成员中返回的值为符号链接内容的长度，
+且不计入任何末尾空字符。
+.Pp
+.Fn fstat
+函数针对由文件描述符
+.Fa fildes
+所标识的已打开文件获取相同的信息。
+.Pp
+.Fn fstatat
+系统调用等价于
+.Fn stat
+和
+.Fn lstat
+调用，
+但
+.Fa path
+指定相对路径的情况除外。
+在这种情况下，
+会从相对于文件描述符
+.Fa fd
+所关联目录的文件获取状态，
+而非相对于当前工作目录。
+.Pp
+.Fa flag
+的值通过以下标志按位或组合构造，
+这些标志定义在
+.In fcntl.h
+头文件中：
+.Bl -tag -width AT_SYMLINK_NOFOLLOW_ANY
+.It Dv AT_SYMLINK_NOFOLLOW
+如果
+.Fa path
+指定一个符号链接，
+则返回该符号链接的状态。
+.El
+.Bl -tag -width AT_SYMLINK_NOFOLLOW_ANY
+.It Dv AT_SYMLINK_NOFOLLOW_ANY
+如果
+.Fa path
+指定一个符号链接，
+则返回该符号链接的状态。
+如果在路径名解析过程中遇到符号链接，
+则返回错误。
+.El
+.Bl -tag -width AT_SYMLINK_NOFOLLOW_ANY
+.It Dv AT_RESOLVE_BENEATH
+如果
+.Fa path
+不在起始目录下方的目录层级中，
+则返回错误。
+.El
+.Bl -tag -width AT_SYMLINK_NOFOLLOW_ANY
+.It Dv AT_UNIQUE
+如果
+.Fa path
+解析为具有多个硬链接的 vnode，
+则返回错误。
+.El
+.Pp
+如果在
+.Fn fstatat
+调用中将特殊值
+.Dv AT_FDCWD
+传入
+.Fa fd
+参数，
+则使用当前工作目录，
+且其行为分别与调用
+.Fn stat
+或
+.Fn lstat
+相同，
+具体取决于是否在
+.Fa flag
+中设置了
+.Dv AT_SYMLINK_NOFOLLOW
+位。
+.Pp
+.Fa buf
+参数是指向由
+.Aq Pa sys/stat.h
+定义的
+.Fa stat
+结构体的指针，
+关于该文件的信息将被放入其中。
+当未定义宏
+.Dv _DARWIN_FEATURE_64_BIT_INODE
+时（有关此宏的更多信息请参见下文），
+.Fa stat
+结构体的定义如下：
+.Bd -literal
+struct stat { /* when _DARWIN_FEATURE_64_BIT_INODE is NOT defined */
+    dev_t    st_dev;    /* device inode resides on */
+    ino_t    st_ino;    /* inode's number */
+    mode_t   st_mode;   /* inode protection mode */
+    nlink_t  st_nlink;  /* number of hard links to the file */
+    uid_t    st_uid;    /* user-id of owner */
+    gid_t    st_gid;    /* group-id of owner */
+    dev_t    st_rdev;   /* device type, for special file inode */
+    struct timespec st_atimespec;  /* time of last access */
+    struct timespec st_mtimespec;  /* time of last data modification */
+    struct timespec st_ctimespec;  /* time of last file status change */
+    off_t    st_size;   /* file size, in bytes */
+    quad_t   st_blocks; /* blocks allocated for file */
+    u_long   st_blksize;/* optimal file sys I/O ops blocksize */
+    u_long   st_flags;  /* user defined flags for file */
+    u_long   st_gen;    /* file generation number */
+};
+.Ed
+.Pp
+然而，
+当定义了宏
+.Dv _DARWIN_FEATURE_64_BIT_INODE
+时，
+.Fa stat
+结构体现在将定义为：
+.Bd -literal
+struct stat { /* when _DARWIN_FEATURE_64_BIT_INODE is defined */
+    dev_t           st_dev;           /* ID of device containing file */
+    mode_t          st_mode;          /* Mode of file (see below) */
+    nlink_t         st_nlink;         /* Number of hard links */
+    ino_t 	    st_ino;           /* File serial number */
+    uid_t           st_uid;           /* User ID of the file */
+    gid_t           st_gid;           /* Group ID of the file */
+    dev_t           st_rdev;          /* Device ID */
+    struct timespec st_atimespec;     /* time of last access */
+    struct timespec st_mtimespec;     /* time of last data modification */
+    struct timespec st_ctimespec;     /* time of last status change */
+    struct timespec st_birthtimespec; /* time of file creation(birth) */
+    off_t           st_size;          /* file size, in bytes */
+    blkcnt_t        st_blocks;        /* blocks allocated for file */
+    blksize_t       st_blksize;       /* optimal blocksize for I/O */
+    uint32_t        st_flags;         /* user defined flags for file */
+    uint32_t        st_gen;           /* file generation number */
+    int32_t         st_lspare;        /* RESERVED: DO NOT USE! */
+    int64_t         st_qspare[2];     /* RESERVED: DO NOT USE! */
+};
+.Ed
+.Pp
+.Fa struct stat
+中与时间相关的字段如下：
+.Bl -tag -width XXXst_birthtime
+.It st_atime
+最后一次访问文件数据的时间。
+由
+.Xr mknod 2 ,
+.Xr utimes 2
+和
+.Xr read 2
+系统调用更改。
+.It st_mtime
+最后一次修改文件数据的时间。
+由
+.Xr mknod 2 ,
+.Xr utimes 2
+和
+.Xr write 2
+系统调用更改。
+.It st_ctime
+最后一次更改文件状态（inode 数据修改）的时间。
+由
+.Xr chmod 2 ,
+.Xr chown 2 ,
+.Xr link 2 ,
+.Xr mknod 2 ,
+.Xr rename 2 ,
+.Xr unlink 2 ,
+.Xr utimes 2
+和
+.Xr write 2
+系统调用更改。
+.It st_birthtime
+文件创建时间。
+仅在创建文件时设置一次。
+此字段仅在 64 位 inode 变体中可用。
+在不支持 birthtime 的文件系统上，
+该字段设置为 0（即纪元时间）。
+.El
+.Pp
+结构体中与大小相关的字段如下：
+.Bl -tag -width XXXst_blksize
+.It st_blksize
+文件的最佳 I/O 块大小。
+.It st_blocks
+以 512 字节为单位为文件实际分配的块数。
+由于较短的符号链接存储在 inode 中，
+该数值可能为零。
+.El
+.Pp
+状态信息字
+.Fa st_mode
+包含以下位：
+.Bd -literal
+#define S_IFMT 0170000           /* type of file */
+#define        S_IFIFO  0010000  /* named pipe (fifo) */
+#define        S_IFCHR  0020000  /* character special */
+#define        S_IFDIR  0040000  /* directory */
+#define        S_IFBLK  0060000  /* block special */
+#define        S_IFREG  0100000  /* regular */
+#define        S_IFLNK  0120000  /* symbolic link */
+#define        S_IFSOCK 0140000  /* socket */
+#define        S_IFWHT  0160000  /* whiteout */
+#define S_ISUID 0004000  /* set user id on execution */
+#define S_ISGID 0002000  /* set group id on execution */
+#define S_ISVTX 0001000  /* save swapped text even after use */
+#define S_IRUSR 0000400  /* read permission, owner */
+#define S_IWUSR 0000200  /* write permission, owner */
+#define S_IXUSR 0000100  /* execute/search permission, owner */
+.Ed
+.Pp
+有关访问模式的列表，
+请参阅
+.Aq Pa sys/stat.h ,
+.Xr access 2
+和
+.Xr chmod 2
+手册页。
+.Pp
+有关
+.Fa st_flags
+字段中文件标志的列表，
+请参阅
+.Aq Pa sys/stat.h
+和
+.Xr chflags 2
+手册页。
+.Sh _DARWIN_FEATURE_64_BIT_INODE
+为了适应较新文件系统的高级功能，
+Mac OSX 10.5 更新了
+.Fa struct stat ,
+.Fa struct statfs
+和
+.Fa struct dirent
+数据结构。
+.Pp
+最明显的变化是
+.Fa ino_t
+的大小从 32 位增加到了 64 位。
+因此，
+将 ino_t 存储在 int 中不再安全，
+且将 ino_t 存储为 32 位值的文件格式可能需要更新。
+此外还有其他变化，
+例如
+.Fa struct statfs
+中的
+.Fa f_fstypename ,
+.Fa f_mntonname
+和
+.Fa f_mntfromname
+字段加宽。
+有关其他受影响数据结构的具体更改详情，
+请参阅
+.Xr dir 5
+手册页。
+.Pp
+在这些更新可用之前就已存在的平台上，
+通过为相关函数提供两种实现来实现 ABI 兼容性：
+一种使用旧版数据结构，
+另一种使用更新后的数据结构。
+使用较新结构体的变体，
+其符号带有 $INODE64 后缀。
+这些 $INODE64 后缀由编译器工具链自动附加，
+不应直接使用。
+.Pp
+在这些更新之后发布的平台仅提供较新的变体。
+这些平台定义了
+.Dv _DARWIN_FEATURE_ONLY_64_BIT_INODE
+宏。
+.Pp
+不应直接设置
+.Dv _DARWIN_FEATURE_64_BIT_INODE
+宏。
+相反，
+当不需要默认变体时，
+开发人员应使用
+.Dv _DARWIN_NO_64_BIT_INODE
+或
+.Dv _DARWIN_USE_64_BIT_INODE
+宏。
+下表详细说明了针对不同部署目标定义这些宏的效果。
+.Pp
+.hy 0
+.TS
+center;
+c s s s
+l | c s s
+c | c c c
+c | c c c
+l | c c c.
+T{
+_DARWIN_FEATURE_ONLY_64_BIT_INODE \fB未定义\fP
+T}
+=
+	部署目标
+用户定义：	< 10.5	10.5	> 10.5
+_
+T{
+\fI(无)\fP
+T}	32-bit	32-bit	64-bit
+T{
+_DARWIN_NO_64_BIT_INODE
+T}	32-bit	32-bit	32-bit
+T{
+_DARWIN_USE_64_BIT_INODE
+T}	32-bit	64-bit	64-bit
+_
+.T&
+c s s s
+c | s s
+c | l s s
+c | c c c
+l | c c c.
+
+T{
+_DARWIN_FEATURE_ONLY_64_BIT_INODE \fB已定义\fP
+T}
+=
+用户定义：	任意部署目标
+_
+T{
+\fI(无)\fP
+T}	64-bit-only
+T{
+_DARWIN_NO_64_BIT_INODE
+T}	T{
+\fI(error)\fP
+T}
+T{
+_DARWIN_USE_64_BIT_INODE
+T}	64-bit-only
+_
+.TE
+.hy
+.Bl -tag -width 64-bit-only -offset indent
+.It 32-bit
+启用 32 位 inode 值，
+并且正在使用涉及
+.Vt ino_t
+类型的旧版结构体。
+未定义
+.Dv _DARWIN_FEATURE_64_BIT_INODE
+宏。
+.It 64-bit
+启用 64 位 inode 值，
+并且正在使用涉及
+.Vt ino_t
+类型的扩展结构体。
+已定义
+.Dv _DARWIN_FEATURE_64_BIT_INODE
+宏，
+且加载器符号将包含
+.Li $INODE64
+后缀。
+.It 64-bit-only
+与 64-bit 类似，
+只是加载器符号不带
+.Li $INODE64
+后缀。
+.It Em (error)
+生成编译时错误。
+.El
+.Pp
+鉴于更大结构体带来的更多益处，
+强烈建议开发人员在以 Mac OSX 10.5 为目标时不要定义
+.Dv _DARWIN_NO_64_BIT_INODE
+宏，
+而是使用
+.Dv _DARWIN_USE_64_BIT_INODE
+宏。
+.Pp
+除了带 $INODE64 后缀的符号之外，
+相关函数也提供带 64 后缀的变体。
+提供这些函数，
+是为了让开发人员在仍用旧版结构体的代码中使用新版结构体。
+扩大的 stat 结构体也加上了 64 前缀，
+以将其与旧版变体区分开来。
+这些函数已弃用，
+应当避免使用。
+.Sh RETURN VALUES
+成功完成时返回值 0。
+否则，
+返回值 -1，
+并设置
+.Va errno
+以指示错误。
+.Sh COMPATIBILITY
+系统的早期版本对
+.Li st_dev ,
+.Li st_uid ,
+.Li st_gid ,
+.Li st_rdev ,
+.Li st_size ,
+.Li st_blksize
+和
+.Li st_blocks
+字段使用了不同的类型。
+.Sh ERRORS
+如果出现以下情况，
+.Fn fstat
+系统调用将失败：
+.Bl -tag -width Er
+.It Bq Er EBADF
+.Fa fildes
+不是有效的已打开文件描述符。
+.It Bq Er EFAULT
+.Fa Sb
+指向无效地址。
+.It Bq Er EIO
+从文件系统读取或向文件系统写入时发生 I/O 错误。
+.El
+.Pp
+如果出现以下情况，
+.Fn lstat
+和
+.Fn stat
+系统调用将失败：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EACCES
+路径前缀中的某个组件被拒绝搜索权限。
+.\" ===========
+.It Bq Er EFAULT
+.Fa Sb
+或
+.Em name
+指向无效地址。
+.\" ===========
+.It Bq Er EIO
+从文件系统读取或向文件系统写入时发生 I/O 错误。
+.\" ===========
+.It Bq Er ELOOP
+在转换路径名时遇到过多的符号链接。
+这被视为存在循环符号链接的迹象。
+.\" ===========
+.It Bq Er ELOOP
+如果传入了 AT_SYMLINK_NOFOLLOW_ANY，
+且在路径名解析期间遇到了符号链接。
+.\" ===========
+.It Bq Er ENAMETOOLONG
+路径名中的某个组件超过
+.Dv {NAME_MAX}
+个字符，
+或整个路径名超过
+.Dv {PATH_MAX}
+个字符。
+.\" ===========
+.It Bq Er ENOENT
+指定的文件不存在。
+.\" ===========
+.It Bq Er ENOTDIR
+路径前缀中的某个组件不是目录。
+.El
+.Pp
+如果出现以下情况，
+.Fn fstat ,
+.Fn lstat ,
+和
+.Fn stat
+系统调用将失败：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EOVERFLOW
+文件字节大小、分配给文件的块数或文件序列号无法在
+.Fa buf
+所指向的结构体中正确表示。
+.El
+.Pp
+除了
+.Fn stat
+和
+.Fn lstat
+返回的错误之外，
+如果出现以下情况，
+.Fn fstatat
+也可能失败：
+.Bl -tag -width Er
+.It Bq Er EBADF
+.Fa path
+参数未指定绝对路径，
+且
+.Fa fd
+参数既不是
+.Dv AT_FDCWD
+也不是为搜索而打开的有效文件描述符。
+.It Bq Er EINVAL
+.Fa flag
+参数的值无效。
+.It Bq Er ENOTDIR
+.Fa path
+参数不是绝对路径，
+且
+.Fa fd
+既不是
+.Dv AT_FDCWD
+也不是与目录关联的文件描述符。
+.It Bq Er ENOTCAPABLE
+如果传入了 AT_RESOLVE_BENEATH，
+且
+.Fa path
+不在起始目录下方的目录层级中。
+.It Bq Er ENOTCAPABLE
+如果传入了 AT_UNIQUE，
+且
+.Fa path
+解析为具有多个链接的 vnode。
+.El
+.Sh CAVEATS
+文件代号
+.Fa st_gen
+仅对超级用户可用。
+.br
+stat 结构体中当前标记为
+.Fa st_spare1 ,
+.Fa st_spare2
+和
+.Fa st_spare3
+的字段是为了准备将 inode 时间戳扩展到 64 位而设置的。
+然而，
+这可能会破坏某些依赖时间戳连续性的程序（在调用
+.Xr utimes 2
+时）。
+.Sh TRANSITIONAL DESCRIPTION (NOW DEPRECATED)
+当 64 位 inode 生效时，
+.Fa fstat64 ,
+.Fa lstat64
+和
+.Fa stat64
+例程与其对应的不带 64 后缀的例程等价。
+它们是在支持符号变体之前添加的，
+因此现已弃用。
+不要使用这些例程，
+而应在包含头文件之前设置
+.Dv _DARWIN_USE_64_BIT_INODE
+宏，
+以强制启用 64 位 inode 支持。
+.Pp
+这些已弃用的例程所使用的
+.Fa stat64
+结构体，
+与 64 位 inode 生效时的
+.Fa stat
+结构体相同（见上文）。
+.Sh SEE ALSO
+.Xr chflags 2 ,
+.Xr chmod 2 ,
+.Xr chown 2 ,
+.Xr statfs 2 ,
+.Xr utimes 2 ,
+.Xr compat 5 ,
+.Xr symlink 7
+.Sh BUGS
+对套接字（以及管道）应用
+.Fn fstat
+会返回一个清零的缓冲区，
+但块大小字段除外，
+同时返回唯一的设备号和 inode 号。
+.Sh STANDARDS
+.Fn stat
+和
+.Fn fstat
+函数调用预计符合
+.St -p1003.1-88
+标准。
+.Fn fstatat
+系统调用预计符合 POSIX.1-2008 标准。
+.Sh HISTORY
+.Fn lstat
+函数调用最早出现在
+.Bx 4.2
+系统中。
+.Fn stat64 ,
+.Fn fstat64
+和
+.Fn lstat64
+系统调用首次出现在 Mac OS X 10.5 (Leopard) 中，
+现已弃用，
+建议改用相应的符号变体。
+.Fn fstatat
+系统调用首次出现在 OS X 10.10 中。

@@ -1,0 +1,172 @@
+.\"	$NetBSD: dup.2,v 1.4 1995/02/27 12:32:21 cgd Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)dup.2	8.1 (Berkeley) 6/4/93
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/dup.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd December 1, 2010
+.Dt DUP 2
+.Os BSD 4
+.Sh NAME
+.Nm dup ,
+.Nm dup2
+.Nd 复制现有的文件描述符
+.Sh SYNOPSIS
+.Fd #include <unistd.h>
+.Ft int
+.Fo dup
+.Fa "int fildes"
+.Fc
+.Ft int
+.Fo dup2
+.Fa "int fildes"
+.Fa "int fildes2"
+.Fc
+.Sh DESCRIPTION
+.Fn dup
+复制一个现有的对象描述符，
+并将它的值
+.Fa ( fildes2
+=
+.Fn dup fildes )
+返回给调用进程。
+参数
+.Fa fildes
+是每个进程的描述符表中的一个小非负整数索引。
+该值必须小于由
+.Xr getdtablesize 2
+返回的表大小。
+该调用返回的新描述符是当前进程未使用的编号最小的描述符。
+.Pp
+描述符所引用的对象在任何方面都不对
+.Fa fildes
+与
+.Fa fildes2
+加以区分。
+因此，
+如果
+.Fa fildes2
+和
+.Fa fildes
+是指向同一已打开文件的重复引用，
+则
+.Xr read 2
+与
+.Xr write 2
+以及
+.Xr lseek 2
+调用都会移动同一个文件指针，
+并且它们之间共享追加模式、非阻塞 I/O 与异步 I/O 选项。
+如果需要独立的文件指针，
+则必须通过额外调用
+.Xr open 2
+来获取指向该文件的另一个对象引用。
+新文件描述符的执行时关闭（close-on-exec）标志未设置。
+.Pp
+在
+.Fn dup2
+中，
+指定了新描述符
+.Fa fildes2
+的值。
+如果
+.Fa fildes
+和
+.Fa fildes2
+相等，
+则
+.Fn dup2
+仅将
+.Fa fildes2
+返回；
+不会对现有描述符做任何其他更改。
+否则，
+如果描述符
+.Fa fildes2
+已在使用中，
+则会先将其释放，
+如同先执行了一次
+.Xr close 2
+调用一样。
+.Sh RETURN VALUES
+成功完成时，
+返回新的文件描述符。
+否则返回 -1，
+并设置全局整型变量
+.Va errno
+以指示错误。
+.Sh ERRORS
+在以下情况下，
+.Fn dup
+和
+.Fn dup2
+系统调用将会失败：
+.Bl -tag -width Er
+.\" ==========
+.It Bq Er EBADF
+.Fa fildes
+不是一个活动的有效文件描述符。
+.\" ==========
+.It Bq Er EINTR
+执行被信号中断。
+.\" ==========
+.It Bq Er EMFILE
+处于活动状态的文件描述符过多。
+.El
+.Pp
+在以下情况下，
+.Fn dup2
+系统调用将会失败：
+.Bl -tag -width Er
+.\" ==========
+.It Bq Er EBADF
+.Fa fildes2
+为负数或大于允许的最大值（参见 getdtablesize(2)）。
+.El
+.Sh SEE ALSO
+.Xr accept 2 ,
+.Xr close 2 ,
+.Xr fcntl 2 ,
+.Xr getdtablesize 2 ,
+.Xr open 2 ,
+.Xr pipe 2 ,
+.Xr socket 2 ,
+.Xr socketpair 2
+.Sh STANDARDS
+.Fn dup
+与
+.Fn dup2
+预期符合
+.St -p1003.1-88
+标准。

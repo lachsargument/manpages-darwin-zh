@@ -1,0 +1,348 @@
+.\"	$NetBSD: wait.2,v 1.6 1995/02/27 12:39:37 cgd Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993, 1994
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)wait.2	8.2 (Berkeley) 4/19/94
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/wait.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd April 19, 1994
+.Dt WAIT 2
+.Os BSD 4
+.Sh NAME
+.Nm wait ,
+.Nm wait3 ,
+.Nm wait4 ,
+.Nm waitpid
+.Nd 等待进程终止
+.Sh SYNOPSIS
+.Fd #include <sys/wait.h>
+.Ft pid_t
+.Fo wait
+.Fa "int *stat_loc"
+.Fc
+.Ft pid_t
+.Fo wait3
+.Fa "int *stat_loc"
+.Fa "int options"
+.Fa "struct rusage *rusage"
+.Fc
+.Ft pid_t
+.Fo wait4
+.Fa "pid_t pid"
+.Fa "int *stat_loc"
+.Fa "int options"
+.Fa "struct rusage *rusage"
+.Fc
+.Ft pid_t
+.Fo waitpid
+.Fa "pid_t pid"
+.Fa "int *stat_loc"
+.Fa "int options"
+.Fc
+.Sh DESCRIPTION
+.Fn wait
+函数会挂起其调用进程的执行，
+直到获得已终止子进程的
+.Fa stat_loc
+信息，
+或收到信号为止。
+当
+.Fn wait
+调用成功返回时，
+.Fa stat_loc
+区域会包含下文定义的已退出进程终止信息。
+.Pp
+.Fn wait4
+调用为程序提供了更通用的接口，
+可用于等待特定子进程、获取子进程累计资源统计或指定选项。
+其他 wait 函数均使用
+.Fn wait4
+实现。
+.Pp
+.Fa pid
+参数指定要等待的子进程集合。
+如果
+.Fa pid
+为 -1，
+该调用会等待任意子进程。
+如果
+.Fa pid
+为 0，
+该调用会等待调用方所在进程组中的任意子进程。
+如果
+.Fa pid
+大于零，
+该调用会等待进程 ID 为
+.Fa pid
+的进程。
+如果
+.Fa pid
+小于 -1，
+该调用会等待进程组 ID 等于
+.Fa pid
+绝对值的任意进程。
+.Pp
+.Fa stat_loc
+参数将在下文定义。
+.Fa options
+参数包含以下任意选项的按位或。
+.Dv WNOHANG
+选项用于指明，
+如果没有需要报告状态的进程，
+该调用不应阻塞。
+如果设置了
+.Dv WUNTRACED
+选项，
+当前进程中因收到
+.Dv SIGTTIN , SIGTTOU , SIGTSTP
+或
+.Dv SIGSTOP
+信号而停止的子进程，
+其状态也会被报告。
+.Pp
+如果
+.Fa rusage
+不为零，
+则会返回已终止进程及其所有子进程所用资源的摘要；
+目前尚不提供已停止进程的此信息。
+.Pp
+当指定了
+.Dv WNOHANG
+选项且没有进程需要报告状态时，
+.Fn wait4
+返回的进程 ID 为 0。
+.Pp
+.Fn waitpid
+调用等效于将
+.Fa rusage
+设为零的
+.Fn wait4
+调用。
+较早的
+.Fn wait3
+调用则等效于将
+.Fa pid
+设为 -1 的
+.Fn wait4
+调用。
+.Pp
+可以使用以下宏来检测进程的退出方式。
+前三个宏之一的计算结果将为非零（真）值：
+.Bl -tag -width Ds
+.It Fn WIFEXITED status
+如果进程通过调用
+.Xr _exit 2
+或
+.Xr exit 3
+正常终止，
+则为真。
+.It Fn WIFSIGNALED status
+如果进程因收到信号而终止，
+则为真。
+.It Fn WIFSTOPPED status
+如果进程尚未终止，
+而是已停止且可以重新启动，
+则为真。
+仅当 wait 调用指定了
+.Dv WUNTRACED
+选项，
+或处于
+.Xr ptrace 2
+所述的跟踪状态时，
+此宏才可能为真。
+.El
+.Pp
+根据这些宏的值，
+以下宏会生成关于子进程的其余状态信息：
+.Bl -tag -width Ds
+.It Fn WEXITSTATUS status
+如果
+.Fn WIFEXITED status
+为真，
+则其值为子进程传递给
+.Xr _exit 2
+或
+.Xr exit 3
+的参数的低 8 位。
+.It Fn WTERMSIG status
+如果
+.Fn WIFSIGNALED status
+为真，
+则其值为导致进程终止的信号编号。
+.It Fn WCOREDUMP status
+如果
+.Fn WIFSIGNALED status
+为真，
+且进程终止时生成了包含收到信号时进程映像的 core 文件，
+则其值为真。
+.It Fn WSTOPSIG status
+如果
+.Fn WIFSTOPPED status
+为真，
+则其值为导致进程停止的信号编号。
+.El
+.Sh NOTES
+查阅
+.Xr sigaction 2
+可获取终止信号列表。
+状态为 0 表示正常终止。
+.Pp
+如果父进程在尚未等待其所有子进程终止的情况下就终止，
+剩余的子进程将被分配父进程 ID 1（即 init 进程 ID）。
+.Pp
+如果在任何
+.Fn wait
+调用处于挂起状态期间捕获到信号，
+当信号处理例程返回时，
+该调用可能会被中断或重新启动，
+具体取决于对该信号生效的选项；
+参见
+.Xr intro 2
+中的系统调用重启部分。
+.Sh RETURN VALUES
+如果
+.Fn wait
+因某个子进程已停止或已终止而返回，
+则向调用进程返回该子进程的进程 ID。
+否则返回 -1，
+并设置
+.Va errno
+以指示错误。
+.Pp
+如果
+.Fn wait3 ,
+.Fn wait4
+或
+.Fn waitpid
+因某个子进程已停止或已终止而返回，
+则向调用进程返回该子进程的进程 ID。
+如果不存在此前尚未等待过的子进程，
+则将
+.Va errno
+设为
+.Bq Er ECHILD
+并返回 -1。
+否则，
+如果指定了
+.Dv WNOHANG
+且没有已停止或已退出的子进程，
+则返回 0。
+如果检测到错误或被捕获的信号中止了该调用，
+则返回 -1，
+并设置
+.Va errno
+以指示错误。
+.Sh ERRORS
+如果出现以下情况，
+.Fn wait
+系统调用将失败并立即返回：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er ECHILD
+调用进程当前没有尚未等待的子进程。
+.\" ===========
+.It Bq Er EFAULT
+.Fa status
+或
+.Fa rusage
+参数指向非法地址（在子进程退出前可能无法检测到）。
+.\" ===========
+.It Bq Er EINVAL
+.Fa options
+参数中传入了无效或未定义的标志。
+.El
+.Pp
+如果出现以下情况，
+.Fn wait3
+和
+.Fn waitpid
+调用将失败并立即返回：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er ECHILD
+.Fa pid
+指定的进程不存在或不是调用进程的子进程，
+或
+.Fa pid
+指定的进程组不存在，
+或者该进程组中没有成员是调用进程的子进程。
+.El
+.Pp
+如果出现以下情况，
+.Fn waitpid
+调用将失败并立即返回：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EINVAL
+options 参数无效。
+.El
+.Pp
+如果出现以下情况，
+上述任意调用都将失败并立即返回：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EINTR
+该调用被已捕获的信号中断，
+或该信号未设置
+.Dv SA_RESTART
+标志。
+.El
+.Sh STANDARDS
+.Fn wait
+和
+.Fn waitpid
+函数由 POSIX 定义；
+.Fn wait3
+和
+.Fn wait4
+未在 POSIX 中规定。
+.Fn WCOREDUMP
+宏以及重启挂起
+.Fn wait
+调用的能力是对 POSIX 接口的扩展。
+.Sh LEGACY SYNOPSIS
+.Fd #include <sys/types.h>
+.Fd #include <sys/wait.h>
+.Pp
+头文件
+.In sys/types.h
+是必需的。
+.Sh SEE ALSO
+.Xr sigaction 2 ,
+.Xr exit 3 ,
+.Xr compat 5
+.Sh HISTORY
+.Fn wait
+函数调用出现于
+.At v6
+中。

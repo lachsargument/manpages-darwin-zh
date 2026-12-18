@@ -1,0 +1,549 @@
+.\"
+.\" Copyright (c) 2010 Apple Inc.  All rights reserved.
+.\"
+.\" @APPLE_LICENSE_HEADER_START@
+.\"
+.\" This file contains Original Code and/or Modifications of Original Code
+.\" as defined in and that are subject to the Apple Public Source License
+.\" Version 2.0 (the 'License'). You may not use this file except in
+.\" compliance with the License. Please obtain a copy of the License at
+.\" http://www.opensource.apple.com/apsl/ and read it before using this
+.\" file.
+.\"
+.\" The Original Code and all software distributed under the License are
+.\" distributed on an 'AS IS' basis, WITHOUT WARRANTY OF ANY KIND, EITHER
+.\" EXPRESS OR IMPLIED, AND APPLE HEREBY DISCLAIMS ALL SUCH WARRANTIES,
+.\" INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY,
+.\" FITNESS FOR A PARTICULAR PURPOSE, QUIET ENJOYMENT OR NON-INFRINGEMENT.
+.\" Please see the License for the specific language governing rights and
+.\" limitations under the License.
+.\"
+.\" @APPLE_LICENSE_HEADER_END@
+.\"
+.\"
+.\"	$NetBSD: open.2,v 1.8 1995/02/27 12:35:14 cgd Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)open.2	8.2 (Berkeley) 11/16/93
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/open.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd June 3, 2021
+.Dt OPEN 2
+.Os BSD 4
+.Sh NAME
+.Nm open , openat
+.Nd 打开或创建文件以供读写
+.Sh SYNOPSIS
+.\" OH??? .Fd #include <sys/stat.h>
+.Fd #include <fcntl.h>
+.Ft int
+.Fo open
+.Fa "const char *path"
+.Fa "int oflag"
+.Fa "..."
+.Fc
+.Ft int
+.Fn openat "int fd" "const char *path" "int oflag" "..."
+.Sh DESCRIPTION
+根据参数
+.Fa oflag
+的指定，
+打开由
+.Fa path
+指定的文件名以供读取和/或写入，
+并将文件描述符返回给调用进程。
+.Pp
+参数
+.Fa oflag
+可以指明若文件不存在则予以创建（通过指定
+.Dv O_CREAT
+标志）。
+在这种情况下，
+.Fn open
+和
+.Fn openat
+需要额外传入
+.Fa "mode_t mode"
+参数；
+文件将按
+.Xr chmod 2
+所述以模式
+.Fa mode
+创建，
+并受进程的 umask 值修改（参见
+.Xr umask 2 ） 。
+.Pp
+除了
+.Fa path
+指定相对路径的情况外，
+.Fn openat
+函数与
+.Fn open
+函数等价。
+在这种情况下，
+要打开的文件将基于文件描述符
+.Fa fd
+关联的目录来确定，
+而非当前工作目录。
+参数
+.Fa oflag
+和可选的第四个参数与
+.Fn open
+的参数完全对应。
+如果通过
+.Fa fd
+参数向
+.Fn openat
+传入特殊值
+.Dv AT_FDCWD ，
+则使用当前工作目录，
+其行为与调用
+.Fn open
+完全相同。
+.Pp
+为
+.Fa oflag
+参数指定的标志必须包含且仅包含以下文件访问模式之一：
+.Pp
+.Bd -literal -offset indent -compact
+O_RDONLY	open for reading only
+O_WRONLY	open for writing only
+O_RDWR		open for reading and writing
+O_SEARCH	open directory for searching
+O_EXEC		open for execute only
+.Ed
+.Pp
+此外，
+还可以将以下值的任意组合按位
+.Em or
+后传入
+.Fa oflag:
+.Pp
+.Bd -literal -offset indent -compact
+O_NONBLOCK	do not block on open or for data to become available
+O_APPEND	append on each write
+O_CREAT		create file if it does not exist
+O_TRUNC		truncate size to 0
+O_EXCL		error if O_CREAT and the file exists
+O_SHLOCK	atomically obtain a shared lock
+O_EXLOCK	atomically obtain an exclusive lock
+O_DIRECTORY	restrict open to a directory
+O_NOFOLLOW	do not follow symlinks
+O_SYMLINK	allow open of symlinks
+O_EVTONLY	descriptor requested for event notifications only
+O_CLOEXEC	mark as close-on-exec
+O_NOFOLLOW_ANY	do not follow symlinks in the entire path
+O_RESOLVE_BENEATH	path resolution must not escape the directory associated with the file descriptor
+O_UNIQUE	ensure a file is opened only if it has a single hard link
+.Ed
+.Pp
+设置
+.Dv O_APPEND
+打开文件会导致对该文件的每次写入都追加到文件末尾。
+如果指定了
+.Dv O_TRUNC
+且文件存在，
+则文件会被截断为零长度。
+如果同时设置了
+.Dv O_EXCL
+和
+.Dv O_CREAT
+且文件已存在，
+.Fn open
+将返回错误。
+这可用于实现一种简单的独占访问锁机制。
+如果同时设置了
+.Dv O_EXCL
+和
+.Dv O_CREAT
+且路径名的最后一个分量是符号链接，
+即使该符号链接指向一个不存在的名称，
+.Fn open
+也会失败。
+.Pp
+如果指定了
+.Dv O_NONBLOCK
+标志，
+则不等待设备或文件就绪或可用。
+如果
+.Fn open
+调用会因某种原因导致进程阻塞（例如等待拨号线路上的载波），
+.Fn open
+将立即返回。
+此标志还会使该已打开文件上的所有后续 I/O 变为非阻塞。
+.Pp
+打开文件时，
+可以通过设置
+.Dv O_SHLOCK
+获取共享锁，
+或设置
+.Dv O_EXLOCK
+获取排他锁，
+从而获得具有
+.Xr flock 2
+语义的锁。
+如果使用
+.Dv O_CREAT
+创建文件，
+则获取锁的请求绝不会失败（前提是底层文件系统支持加锁）。
+.Pp
+如果在掩码中使用了
+.Dv O_DIRECTORY
+且传给
+.Fn open
+的目标文件不是目录，
+则
+.Fn open
+将会失败。
+.Pp
+如果在掩码中使用了
+.Dv O_NOFOLLOW
+且传给
+.Fn open
+的目标文件是符号链接，
+则
+.Fn open
+将会失败。
+.Pp
+如果在掩码中使用了
+.Dv O_SYMLINK
+且传给
+.Fn open
+的目标文件是符号链接，
+则
+.Fn open
+将打开该符号链接本身，
+而非它所指向的目标。
+.Pp
+.Dv O_EVTONLY
+标志仅用于监视文件的变更（例如 kqueue）。
+注意：使用此标志时，
+已打开的文件不会阻止卸载包含该文件的卷。
+.Pp
+.Dv O_CLOEXEC
+标志会使文件描述符被标记为执行时关闭（close-on-exec），
+从而设置
+.Dv FD_CLOEXEC
+标志。
+可以使用 F_GETFD fcntl 检查文件描述符标志的状态。
+参见
+.Xr fcntl 2 。
+.Pp
+如果在掩码中使用了
+.Dv O_NOFOLLOW_ANY
+且传给
+.Fn open
+的路径中的任意分量是符号链接，
+则
+.Fn open
+将会失败。
+.Pp
+如果在掩码中使用了
+.Dv O_RESOLVE_BENEATH
+且指定的路径解析超出了与
+.Fa fd
+关联的目录范围，
+则
+.Fn openat
+将会失败。
+.Pp
+如果在掩码中使用了
+.Dv O_UNIQUE ，
+当有多个硬链接指向该文件时，
+打开操作将会失败。
+仅当确保该文件只能通过所提供的路径名唯一访问时，
+操作才会成功。
+.Pp
+如果成功，
+.Fn open
+返回一个非负整数，
+称为文件描述符。
+失败时返回 -1。
+文件指针（用于标记文件中的当前位置）被设为文件开头。
+.Pp
+创建新文件时，
+该文件会被赋予包含它的目录的所属组。
+.Pp
+新的描述符被设置为在
+.Xr execve
+系统调用期间保持打开；
+参见
+.Xr close 2
+和
+.Xr fcntl 2 。
+.Pp
+系统对单个进程能够同时保持打开的文件描述符数量施加了限制。
+.Pp
+即使文件以只读模式打开，
+其元数据仍可被更新。
+.Xr Getdtablesize 2
+返回当前的系统限制。
+.Sh RETURN VALUES
+如果成功，
+.Fn open
+返回一个非负整数，
+称为文件描述符。
+失败时返回 -1，
+并设置
+.Va errno
+以指示错误。
+.Sh ERRORS
+除非出现以下情况，
+否则将打开指定的文件：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EACCES
+路径前缀中的某个分量缺少搜索权限。
+.\" ===========
+.It Bq Er EACCES
+对于给定标志，
+所需的权限（读和/或写、搜索或执行）被拒绝。
+.\" ===========
+.It Bq Er EACCES
+指定了
+.Dv O_CREAT ，
+文件不存在，
+且待创建文件所在的目录不允许写入。
+.\" ===========
+.It Bq Er EACCES
+指定了
+.Dv O_TRUNC
+且写权限被拒绝。
+.\" ===========
+.It Bq Er EAGAIN
+.Fa path
+指定了一个已锁定伪终端设备的从端。
+.\" ===========
+.It Bq Er EDQUOT
+指定了
+.Dv O_CREAT ，
+文件不存在，
+且因目录所在文件系统上用户的磁盘块配额已耗尽，
+导致用于放置新文件条目的目录无法扩展。
+.\" ===========
+.It Bq Er EDQUOT
+指定了
+.Dv O_CREAT ，
+文件不存在，
+且用户在待创建文件所在文件系统上的 inode 配额已耗尽。
+.\" ===========
+.It Bq Er EEXIST
+同时指定了
+.Dv O_CREAT
+和
+.Dv O_EXCL
+且文件已存在。
+.\" ===========
+.It Bq Er EFAULT
+.Fa Path
+指向进程已分配地址空间之外的位置。
+.\" ===========
+.It Bq Er EINTR
+.Fn open
+操作被信号中断。
+.\" ===========
+.It Bq Er EINVAL
+.Fa oflag
+的值无效。
+.\" ===========
+.It Bq Er EIO
+在为
+.Dv O_CREAT
+创建目录条目或分配 inode 时发生 I/O 错误。
+.\" ===========
+.It Bq Er EISDIR
+指定的文件是一个目录，
+而参数指定以写入方式打开它。
+.\" ===========
+.It Bq Er EISDIR
+指定的文件是一个目录，
+而参数指定以执行方式打开它。
+.\" ===========
+.It Bq Er ELOOP
+在解析路径名时遇到过多的符号链接。
+这被视为存在循环符号链接的迹象。
+.\" ===========
+.It Bq Er EMFILE
+进程已达到其打开文件描述符数量的上限。
+.\" ===========
+.It Bq Er ENAMETOOLONG
+路径名中的某个分量超过了
+.Dv {NAME_MAX}
+个字符，
+或整个路径名超过了
+.Dv {PATH_MAX}
+个字符。
+.\" ===========
+.It Bq Er ENFILE
+系统文件表已满。
+.\" ===========
+.It Bq Er ENOTDIR
+指定了
+.Dv O_DIRECTORY
+且目标不是目录。
+.\" ===========
+.It Bq Er ENOTDIR
+指定了
+.Dv O_SEARCH
+且目标不是目录。
+.\" ===========
+.It Bq Er ELOOP
+指定了
+.Dv O_NOFOLLOW
+且目标是符号链接。
+.\" ===========
+.\" ===========
+.It Bq Er ELOOP
+指定了
+.Dv O_NOFOLLOW_ANY
+且路径中的某个分量是符号链接。
+.\" ===========
+.It Bq Er ENOENT
+未设置
+.Dv O_CREAT
+且指定的文件不存在。
+.\" ===========
+.It Bq Er ENOENT
+路径名中必须存在的某个分量不存在。
+.\" ===========
+.It Bq Er ENOSPC
+指定了
+.Dv O_CREAT ，
+文件不存在，
+且由于包含该目录的文件系统已无剩余空间，
+导致用于放置新文件条目的目录无法扩展。
+.\" ===========
+.It Bq Er ENOSPC
+指定了
+.Dv O_CREAT ，
+文件不存在，
+且待创建文件所在的文件系统上没有空闲的 inode。
+.\" ===========
+.It Bq Er ENOTDIR
+路径前缀中的某个分量不是目录。
+.\" ===========
+.It Bq Er EDEADLK
+路径名中的某个分量引用了一个需要实体化的
+.Dq 无数据（dataless）
+目录，
+且当前线程或进程的 I/O 策略禁止将无数据目录实体化
+.Po 参见
+.Xr getiopolicy_np 3
+.Pc 。
+.\" ===========
+.It Bq Er ENXIO
+指定的文件是字符特殊文件或块特殊文件，
+且与该特殊文件关联的设备不存在。
+.\" ===========
+.It Bq Er ENXIO
+设置了 O_NONBLOCK 和 O_WRONLY，
+该文件是 FIFO，
+且没有进程以读取方式打开它。
+.\" ===========
+.It Bq Er EOPNOTSUPP
+指定了
+.Dv O_SHLOCK
+或
+.Dv O_EXLOCK ，
+但底层文件系统不支持加锁。
+.\" ===========
+.It Bq Er EOPNOTSUPP
+试图打开一个套接字（当前尚未实现）。
+.\" ===========
+.It Bq Er EOVERFLOW
+指定的文件是普通文件，
+且其大小无法容纳在 off_t 类型的对象中。
+.\" ===========
+.It Bq Er EROFS
+指定的文件位于只读文件系统上，
+且将对该文件进行修改。
+.\" ===========
+.It Bq Er ETXTBSY
+该文件是一个正在执行的纯过程（共享正文）文件，
+且
+.Fn open
+调用请求写入访问权限。
+.It Bq Er EBADF
+.Fa path
+参数未指定绝对路径，
+且
+.Fa fd
+参数既不是
+.Dv AT_FDCWD
+也不是为搜索而打开的有效文件描述符。
+.It Bq Er ENOTDIR
+.Fa path
+参数不是绝对路径，
+且
+.Fa fd
+既不是
+.Dv AT_FDCWD
+也不是与目录关联的文件描述符。
+.It Bq Er EILSEQ
+文件名不符合编码规则。
+.It Bq Er EWOULDBLOCK
+指定了 O_SHLOCK 或 O_EXLOCK，
+但文件已被锁定且指定了 O_NONBLOCK 选项。
+.It Bq Er ENOTCAPABLE
+.Fa path
+的解析超出了与
+.Fa fd
+关联的目录范围，
+且指定了 O_RESOLVE_BENEATH 选项。
+.It Bq Er ENOTCAPABLE
+.Fa path
+有多个硬链接，
+且指定了 O_UNIQUE 选项。
+.El
+.Sh COMPATIBILITY
+在终端设备（即 /dev/console）上调用
+.Fn open
+现在会使该设备成为进程的控制终端。
+使用 O_NOCTTY 标志可在不更改控制终端的情况下打开终端设备。
+.Sh SEE ALSO
+.Xr chmod 2 ,
+.Xr close 2 ,
+.Xr dup 2 ,
+.Xr getdtablesize 2 ,
+.Xr lseek 2 ,
+.Xr openat_authenticated_np 2 ,
+.Xr read 2 ,
+.Xr umask 2 ,
+.Xr write 2
+.Sh HISTORY
+.Fn open
+函数调用最早出现在
+.At v6 。
+.Fn openat
+函数引入于 OS X 10.10。

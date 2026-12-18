@@ -28,7 +28,7 @@ FreeBSD 等系统，更不适用于 Linux。Linux 用户请使用
    export MANPATH="$manzh::$manzh/"
    ```
 
-3. 试一下：
+3. 打开新的终端窗口，试一下：
 
    ```sh
    man 3 getline
@@ -44,7 +44,7 @@ FreeBSD 等系统，更不适用于 Linux。Linux 用户请使用
 MANPATH= man 3 getline
 ```
 
-或者，你也可以指定别名 `zhman`。保留 `man` 以便查看原文。
+或者，你也可以不更改 `MANPATH`，而是改用别名 `zhman`。保留 `man` 以便查看原文。
 
 1. 编辑 `~/.zshrc`：
 
@@ -53,7 +53,7 @@ MANPATH= man 3 getline
    alias zhman='MANPATH="$manzh::$manzh/" man'
    ```
 
-2. 试一下：
+2. 打开新的终端窗口，试一下：
 
    ```sh
    zhman 3 getline
@@ -61,7 +61,7 @@ MANPATH= man 3 getline
 
 ### 使用半角标点（可选）
 
-译文默认用全角标点。`man` 会在每个分句后加一个空格。全角标点后面的空格看起来可能多余，如果更喜欢半角逗号和句点，可以生成半角版：
+译文默认用全角标点。`man` 会在每个分句后加一个空格。全角标点后面的空格看起来可能多余。如果更喜欢半角逗号和句点，可以生成半角版：
 
 ```sh
 cd ~/.local/share/manpages-darwin-zh
@@ -99,13 +99,17 @@ export LANG=en_US.UTF-8
 | 章节 | 页面 |
 | --- | --- |
 | 1 命令 | `ed` |
-| 2 系统调用 | `intro` `rename` `sigaction` |
+| 2 文件 | `open` `close` `read` `write` `lseek` `stat` `rename` |
+| 2 进程 | `fork` `execve` `wait` `pipe` `dup` `sigaction` |
+| 2 其他 | `intro` `ioctl` |
 | 3 内存与字符串 | `malloc` `memcpy` `memmove` `string` `strerror` `strtol` `ctype` |
 | 3 输入输出 | `stdio` `fopen` `fclose` `fread` `getline` `ferror` `fflush` `printf` `mktemp` `popen` |
+| 3 终端 | `tcsetattr` `ttyname` |
 | 3 其他 | `assert` `getopt` `regex` `setjmp` `setlocale` `system` |
+| 4 设备 | `termios` |
 | 7 其他 | `re_format` |
 
-同一页里的函数也可查，例如 `fwrite`、`realloc`、`snprintf`、`mkstemp`。
+同一页里的函数也可查，例如 `fwrite`、`realloc`、`snprintf`、`mkstemp`、`waitpid`、`isatty`。
 
 ## 翻译约定
 
@@ -147,6 +151,9 @@ uv run tools/manzh.py check
 每一页沿用原文的许可证，声明保留在文件开头。多数为 BSD。
 
 - `malloc(3)` 使用 [APSL 1.1](LICENSES/APSL-1.1.txt)。
+- `open(2)` 同时使用 BSD 和 [APSL 2.0](LICENSES/APSL-2.0.txt)。
 - `ed(1)` 的页面没有声明，按其源码使用 [BSD 2-Clause](LICENSES/BSD-2-Clause-ed.txt)。
+
+`tools/` 下的脚本使用 [BSD 2-Clause](LICENSES/BSD-2-Clause.txt)。
 
 本项目与 Apple 无关。

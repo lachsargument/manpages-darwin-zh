@@ -1,0 +1,126 @@
+.\" Copyright (c) 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)ttyname.3	8.1 (Berkeley) 6/4/93
+.\" $FreeBSD$
+.\"
+.\" Simplified Chinese translation of Libc/gen/FreeBSD/ttyname.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-16
+.Dd July 18, 2014
+.Dt TTYNAME 3
+.Os
+.Sh NAME
+.Nm ttyname ,
+.Nm ttyname_r ,
+.Nm isatty
+.Nd 从文件描述符获取关联终端（tty）的名称
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In unistd.h
+.Ft char *
+.Fn ttyname "int fd"
+.Ft int
+.Fn ttyname_r "int fd" "char *buf" "size_t len"
+.Ft int
+.Fn isatty "int fd"
+.Sh DESCRIPTION
+这些函数对终端类型设备的文件描述符进行操作。
+.Pp
+.Fn isatty
+函数判断文件描述符
+.Fa fd
+是否指向有效的终端类型设备。
+.Pp
+对于使
+.Fn isatty
+为真的文件描述符，
+.Fn ttyname
+函数获取其关联的设备名称。
+.Pp
+.Fn ttyname
+函数返回存储在静态缓冲区中的名称，
+该缓冲区会在后续调用中被覆盖。
+.Fn ttyname_r
+函数接受缓冲区和长度作为参数以避免此问题。
+.Sh RETURN VALUES
+.Fn isatty
+函数在
+.Fa fd
+指向终端类型设备时返回 1；
+否则返回 0 并可能设置
+.Va errno
+以指示错误。
+.Fn ttyname
+函数在找到设备且
+.Fn isatty
+为真时返回以空字符结尾的名称；
+否则返回
+.Dv NULL
+指针。
+.Fn ttyname_r
+函数在成功时返回 0。
+否则返回错误号。
+.Sh ERRORS
+这些函数可能在以下情况下失败：
+.Bl -tag -width Er
+.It Bq Er EBADF
+参数
+.Fa fd
+不是有效的文件描述符。
+.It Bq Er ENOTTY
+与
+.Fa fd
+关联的文件不是终端。
+.El
+.Pp
+此外，
+.Fn ttyname_r
+可能在以下情况下失败：
+.Bl -tag -width Er
+.It Bq Er ERANGE
+参数
+.Fa bufsize
+小于要返回的字符串长度。
+.El
+.Sh SEE ALSO
+.Xr ioctl 2 ,
+.Xr ptsname 3 ,
+.Xr tcgetattr 3 ,
+.Xr tty 4 ,
+.Xr ttys 5
+.Sh HISTORY
+.Fn isatty
+和
+.Fn ttyname
+函数在
+.At v7
+中首次出现。
+.Fn ttyname_r
+函数在
+.Fx 6.0
+中首次出现。

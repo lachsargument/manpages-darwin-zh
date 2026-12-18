@@ -1,0 +1,138 @@
+.\"	$NetBSD: close.2,v 1.5 1995/02/27 12:32:14 cgd Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993, 1994
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)close.2	8.2 (Berkeley) 4/19/94
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/close.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd April 19, 1994
+.Dt CLOSE 2
+.Os BSD 4
+.Sh NAME
+.Nm close
+.Nd 删除描述符
+.Sh SYNOPSIS
+.Fd #include <unistd.h>
+.Ft int
+.Fo close
+.Fa "int fildes"
+.Fc
+.Sh DESCRIPTION
+.Fn close
+调用从每个进程的对象引用表中删除一个描述符。
+若这是底层对象的最后一个引用，
+则该对象将被停用。
+例如，
+当文件最后一次关闭时，
+与该文件关联的当前
+.Em seek
+指针会丢失；
+当
+.Xr socket 2
+最后一次关闭时，
+关联的命名信息和排队数据将被丢弃；
+当持有建议性锁的文件最后一次关闭时，
+该锁将被释放（详情参见
+.Xr flock 2
+手册页）。
+.Pp
+当进程退出时，
+所有关联的文件描述符都会被释放，
+但由于每个进程的活动描述符数量有限，
+在处理大量文件描述符时，
+.Fn close
+函数调用非常有用。
+.Pp
+当进程派生子进程时（参见
+.Xr fork 2
+手册页），
+新子进程的所有描述符都引用与派生前父进程相同的对象。
+若随后要使用
+.Xr execve 2
+运行新进程，
+该进程通常会继承这些描述符。
+在尝试调用
+.Xr execve
+之前，
+大多数描述符可用
+.Xr dup2 2
+重新排列或用
+.Fn close
+删除，
+但如果 execve 失败时仍需要其中某些描述符，
+则需要安排在 execve 成功时将其关闭。
+为此提供了
+.Dq Li fcntl(d, F_SETFD, 1)
+调用，
+该调用安排在 execve 成功后关闭描述符；
+而
+.Dq Li fcntl(d, F_SETFD, 0)
+调用则恢复默认设置，
+即不关闭该描述符。
+.Sh RETURN VALUES
+成功完成时返回 0。
+否则返回 -1，
+并设置全局整型变量
+.Va errno
+以指示错误。
+.Sh ERRORS
+.Fn close
+系统调用将在以下情况下失败：
+.Bl -tag -width Er
+.\" ==========
+.It Bq Er EBADF
+.Fa fildes
+不是有效的活动文件描述符。
+.\" ==========
+.It Bq Er EINTR
+其执行被信号中断。
+.\" ==========
+.It Bq Er EIO
+先前未提交的
+.Xr write 2
+遇到输入/输出错误。
+.El
+.Sh SEE ALSO
+.Xr accept 2 ,
+.Xr execve 2 ,
+.Xr fcntl 2 ,
+.Xr flock 2 ,
+.Xr open 2 ,
+.Xr pipe 2 ,
+.Xr socket 2 ,
+.Xr socketpair 2
+.Sh STANDARDS
+.Fn close
+符合
+.St -p1003.1-88
+标准。

@@ -1,0 +1,374 @@
+.\" Copyright (c) 1980, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)read.2	8.4 (Berkeley) 2/26/94
+.\" $FreeBSD: src/lib/libc/sys/read.2,v 1.9.2.6 2001/12/14 18:34:01 ru Exp $
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/read.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd June 3, 2021
+.Dt READ 2
+.Os
+.Sh NAME
+.Nm pread ,
+.Nm read ,
+.Nm preadv ,
+.Nm readv
+.Nd 读取输入
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In sys/types.h
+.In sys/uio.h
+.In unistd.h
+.Ft ssize_t
+.Fo pread
+.Fa "int d"
+.Fa "void *buf"
+.Fa "size_t nbyte"
+.Fa "off_t offset"
+.Fc
+.Ft ssize_t
+.Fo read
+.Fa "int fildes"
+.Fa "void *buf"
+.Fa "size_t nbyte"
+.Fc
+.Ft ssize_t
+.Fo preadv
+.Fa "int d"
+.Fa "const struct iovec *iov"
+.Fa "int iovcnt"
+.Fa "off_t offset"
+.Fc
+.Ft ssize_t
+.Fo readv
+.Fa "int d"
+.Fa "const struct iovec *iov"
+.Fa "int iovcnt"
+.Fc
+.Sh DESCRIPTION
+.Fn read
+尝试从描述符
+.Fa fildes
+所引用的对象中读取
+.Fa nbyte
+字节的数据，
+并放入
+.Fa buf
+所指向的缓冲区中。
+.Fn readv
+执行相同的操作，
+但会将输入数据分散存入由
+.Fa iov
+数组成员指定的
+.Fa iovcnt
+个缓冲区：
+iov[0], iov[1], ..., iov[iovcnt\|\-\|1]。
+.Fn pread
+和
+.Fn preadv
+执行相同的功能，
+但会从文件中的指定位置读取，
+且不修改文件指针。
+.Pp
+对于
+.Fn readv
+和
+.Fn preadv
+而言，
+.Fa iovec
+结构体定义如下：
+.Pp
+.Bd -literal -offset indent -compact
+struct iovec {
+	char   *iov_base;  /* Base address. */
+	size_t iov_len;    /* Length. */
+};
+.Ed
+.Pp
+每个
+.Fa iovec
+表项指定一块内存区域的基地址和长度，
+数据应当存放在该区域中。
+.Fn readv
+和
+.Fn preadv
+总是会先完全填满一个区域，
+然后再继续处理下一个区域。
+.Pp
+对于支持定位的对象，
+.Fn read
+从与
+.Fa fildes
+关联的指针所指定的位置开始读取（参见
+.Xr lseek 2 ）。
+当
+.Fn read
+返回时，
+该指针会增加实际读取的字节数。
+.Pp
+不支持定位的对象总是从当前位置读取。
+与这类对象关联的指针的值是未定义的。
+.Pp
+成功完成时，
+.Fn read 、
+.Fn readv 、
+.Fn pread
+和
+.Fn preadv
+返回实际读取并放入缓冲区的字节数。
+如果描述符引用的是普通文件，
+且该文件在到达文件末尾前还剩余不少于请求数量的字节，
+系统保证会读取所请求的字节数，
+但在其他任何情况下均不作此保证。
+.Pp
+如果参数
+.Fa nbyte
+超过
+.Dv INT_MAX ，
+.Fn read
+和
+.Fn pread
+将会失败，
+并且不会尝试部分读取。
+.Sh RETURN VALUES
+如果成功，
+则返回实际读取的字节数。
+当读取到文件末尾时，
+返回 0。
+否则返回 -1，
+并设置全局变量
+.Va errno
+以指示错误。
+.Sh ERRORS
+.Fn read 、
+.Fn readv 、
+.Fn pread
+和
+.Fn preadv
+调用将会成功，
+除非出现以下情况：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EAGAIN
+文件被标记为非阻塞 I/O，
+且没有可供读取的数据。
+.\" ===========
+.It Bq Er EBADF
+.Fa fildes
+不是有效的已打开用于读取的文件或套接字描述符。
+.\" ===========
+.It Bq Er EFAULT
+.Fa Buf
+指向已分配地址空间之外。
+.\" ===========
+.It Bq Er EINTR
+从慢速设备读取的操作在任何数据到达前因信号递送而中断。
+.It Bq Er EINVAL
+与
+.Fa fildes
+关联的指针为负值。
+.\" ===========
+.It Bq Er EIO
+从文件系统读取时发生 I/O 错误。
+.\" ===========
+.\" .It Bq Er EIO
+.\" The process is a member of a background process
+.\" attempting to read from its controlling terminal.
+.\" ===========
+.\" .It Bq Er EIO
+.\" The process is ignoring or blocking the SIGTTIN signal.
+.\" ===========
+.It Bq Er EIO
+进程组是孤儿进程组。
+.\" ===========
+.It Bq Er EIO
+该文件为常规文件，
+.Fa nbyte
+大于 0，
+起始位置位于文件末尾之前，
+且起始位置大于或等于与
+.Fa fildes
+关联的打开文件描述符的最大偏移量。
+.\" ===========
+.It Bq Er EISDIR
+尝试读取一个目录。
+.\" ===========
+.It Bq Er ENOBUFS
+尝试分配内存缓冲区失败。
+.\" ===========
+.It Bq Er ENOMEM
+可用内存不足。
+.\" ===========
+.It Bq Er ENXIO
+对不存在的设备请求执行操作。
+.\" ===========
+.It Bq Er ENXIO
+该设备无法执行所请求的操作。
+.\" ===========
+.It Bq Er ESTALE
+尝试通过 NFS 读取已在服务器上被删除的远程文件。
+.\" ===========
+.It Bq Er ETIMEDOUT
+从软挂载的 NFS 卷读取远程文件时连接超时（参见
+.Xr mount_nfs 8 ）。
+.\" ===========
+.It Bq Er ETIMEDOUT
+该文件是需要实体化的
+.Dq 无数据
+文件，
+且实体化超时或遇到其他临时故障。
+.\" ===========
+.It Bq Er EDEADLK
+该文件是需要实体化的
+.Dq 无数据
+文件，
+且当前线程或进程的 I/O 策略不允许将无数据文件实体化
+.Po 参见
+.Xr getiopolicy_np 3
+.Pc 。
+.El
+.Pp
+.Fn pread
+和
+.Fn preadv
+调用也可能返回以下错误：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EINVAL
+指定的文件偏移量无效。
+.\" ===========
+.It Bq Er ESPIPE
+文件描述符关联到管道、套接字或 FIFO。
+.El
+.Pp
+.Fn read
+调用也可能返回以下错误：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er ECONNRESET
+在尝试从套接字读取期间，
+连接被对端关闭。
+.\" ===========
+.It Bq Er ENOTCONN
+尝试在未连接的套接字上进行读取。
+.\" ===========
+.It Bq Er ETIMEDOUT
+在尝试从套接字读取期间发生传输超时。
+.El
+.Pp
+.Fn read
+和
+.Fn pread
+调用也可能返回以下错误：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EINVAL
+为
+.Fa nbyte
+提供的值超过了
+.Dv INT_MAX 。
+.El
+.Pp
+.Fn readv
+和
+.Fn preadv
+调用也可能返回以下错误之一：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EFAULT
+.Fa iov
+的一部分指向进程已分配地址空间之外。
+.\" ===========
+.It Bq Er EINVAL
+.Fa Iovcnt
+小于或等于 0，
+或大于 16。
+.\" ===========
+.It Bq Er EINVAL
+.Fa iov
+数组中的某个
+.Fa iov_len
+值为负值。
+.\" ===========
+.It Bq Er EINVAL
+.Fa iov
+数组中所有
+.Fa iov_len
+值的总和溢出了 32 位整数。
+.El
+.Sh LEGACY SYNOPSIS
+.Fd #include <sys/types.h>
+.Fd #include <sys/uio.h>
+.Fd #include <unistd.h>
+.Pp
+对于所有函数而言，
+头文件
+.In sys/types.h
+和
+.In sys/uio.h
+都是必需的。
+.Sh SEE ALSO
+.Xr dup 2 ,
+.Xr fcntl 2 ,
+.Xr open 2 ,
+.Xr pipe 2 ,
+.Xr select 2 ,
+.Xr socket 2 ,
+.Xr socketpair 2 ,
+.Xr compat 5
+.Sh STANDARDS
+.Fn read
+函数调用预期符合
+.St -p1003.1-90
+标准。
+.Fn readv
+和
+.Fn pread
+函数预期符合
+.St -xpg4.2
+标准。
+.Fn preadv
+是非标准的。
+.Sh HISTORY
+.Fn pread
+函数调用出现在
+.At V.4
+中。
+.Fn readv
+函数调用出现在
+.Bx 4.2
+中。
+.Fn read
+函数调用出现在
+.At v6
+中。

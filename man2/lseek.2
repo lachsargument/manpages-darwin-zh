@@ -1,0 +1,220 @@
+.\"	$NetBSD: lseek.2,v 1.6 1995/02/27 12:34:09 cgd Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)lseek.2	8.3 (Berkeley) 4/19/94
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/lseek.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd April 19, 1994
+.Dt LSEEK 2
+.Os BSD 4
+.Sh NAME
+.Nm lseek
+.Nd 重新定位读写文件偏移量
+.Sh SYNOPSIS
+.Fd #include <unistd.h>
+.Ft off_t
+.Fo lseek
+.Fa "int fildes"
+.Fa "off_t offset"
+.Fa "int whence"
+.Fc
+.Sh DESCRIPTION
+.Fn lseek
+函数根据指令
+.Fa whence
+将文件描述符
+.Fa fildes
+的偏移量重新定位到参数
+.Fa offset
+处。
+参数
+.Fa fildes
+必须是已打开的文件描述符。
+.Fn lseek
+按如下方式重新定位
+.Fa fildes
+的文件指针：
+.Bl -item -offset indent
+.It
+当
+.Fa whence
+为
+.Dv SEEK_SET
+时，
+偏移量设置为
+.Fa offset
+字节。
+.It
+当
+.Fa whence
+为
+.Dv SEEK_CUR
+时，
+偏移量设置为当前位置加上
+.Fa offset
+字节。
+.It
+当
+.Fa whence
+为
+.Dv SEEK_END
+时，
+偏移量设置为文件大小加上
+.Fa offset
+字节。
+.It
+当
+.Fa whence
+为
+.Dv SEEK_HOLE
+时，
+偏移量设置为大于或等于所提供
+.Fa offset
+的下一个空洞的起始位置。
+空洞的定义将在下文给出。
+.It
+当
+.Fa whence
+为
+.Dv SEEK_DATA
+时，
+偏移量设置为大于或等于所提供
+.Fa offset
+的下一个非空洞文件区域的起始位置。
+.El
+.Pp
+.Fn lseek
+函数允许将文件偏移量设置到超出文件现有文件末尾的位置。
+如果之后在此处写入数据，
+后续读取该间隙时将得到值为零的字节（直到数据实际写入该间隙）。
+.Pp
+某些设备无法进行定位操作。
+与此类设备关联的指针值是未定义的。
+.Pp
+所谓
+.Qq 空洞
+是指文件中值全为零的一段连续字节范围，
+但并不保证文件中的所有零都会表示为通过
+.Dv SEEK_HOLE
+返回的空洞。
+文件系统可以使用
+.Dv SEEK_HOLE
+公开零值范围，
+但不强制要求这样做。
+应用程序可以使用
+.Dv SEEK_HOLE
+针对零值范围优化自身行为，
+但不得依赖它来查找文件中的所有此类范围。
+每个文件都表现为在文件最末尾有一个大小为零的虚拟空洞。
+在每个数据区域末尾存在空洞不仅便于编程，
+还提供了与 Solaris 原始实现的兼容性。
+这还会导致返回当前文件大小（即文件末尾偏移量），
+以表明在所提供的
+.Fa offset
+之后没有更多空洞。
+应用程序应当使用
+.Fn fpathconf _PC_MIN_HOLE_SIZE
+或
+.Fn pathconf _PC_MIN_HOLE_SIZE
+来确定文件系统是否支持
+.Dv SEEK_HOLE
+功能。
+请参阅
+.Xr pathconf 2
+手册页。
+.Pp
+对于不提供空洞信息的文件系统，
+文件将被表示为单个完整的数据区域。
+.Sh RETURN VALUES
+成功完成时，
+.Fn lseek
+返回从文件开头以字节计的结果偏移位置。
+否则，
+返回 -1 并设置
+.Va errno
+以指示错误。
+.Sh ERRORS
+如果出现以下情况，
+.Fn lseek
+将会失败且文件指针保持不变：
+.Bl -tag -width Er
+.\" ==========
+.It Bq Er EBADF
+.Em Fildes
+不是已打开的文件描述符。
+.\" ==========
+.It Bq Er EINVAL
+.Fa Whence
+不是有效的值。
+.\" ==========
+.It Bq Er EINVAL
+定位位置（由
+.Fa offset
+和
+.Fa whence
+计算得出）为负值。
+.\" ==========
+.It Bq Er ENXIO
+对于
+.Dv SEEK_DATA
+而言，
+在所提供的偏移量之后没有更多数据区域。
+由于文件末尾存在空洞，
+对于
+.Dv SEEK_HOLE
+而言，
+仅当
+.Fa offset
+已经指向文件末尾位置时才会返回此错误。
+.It Bq Er EOVERFLOW
+定位位置过大，
+无法存储在类型为 off_t 的对象中。
+.\" ==========
+.It Bq Er ESPIPE
+.Em Fildes
+与管道、套接字或 FIFO 相关联。
+.El
+.Sh SEE ALSO
+.Xr dup 2 ,
+.Xr open 2
+.Sh BUGS
+本文档对
+.Fa whence
+的用法不符合英文语法，
+但出于历史原因予以保留。
+.Sh STANDARDS
+.Fn lseek
+函数符合
+.St -p1003.1-88
+标准。

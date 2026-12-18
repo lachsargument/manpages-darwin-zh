@@ -1,0 +1,391 @@
+.\" Copyright (c) 1980, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)write.2	8.5 (Berkeley) 4/2/94
+.\" $FreeBSD: src/lib/libc/sys/write.2,v 1.12.2.7 2001/12/14 18:34:02 ru Exp $
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/write.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd June 3, 2021
+.Dt WRITE 2
+.Os
+.Sh NAME
+.Nm pwrite ,
+.Nm write ,
+.Nm pwritev ,
+.Nm writev
+.Nd 写入输出
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In unistd.h
+.Ft ssize_t
+.Fo pwrite
+.Fa "int fildes"
+.Fa "const void *buf"
+.Fa "size_t nbyte"
+.Fa "off_t offset"
+.Fc
+.Ft ssize_t
+.Fo write
+.Fa "int fildes"
+.Fa "const void *buf"
+.Fa "size_t nbyte"
+.Fc
+.In sys/uio.h
+.Ft ssize_t
+.Fo writev
+.Fa "int fildes"
+.Fa "const struct iovec *iov"
+.Fa "int iovcnt"
+.Fc
+.Ft ssize_t
+.Fo pwritev
+.Fa "int fildes"
+.Fa "const struct iovec *iov"
+.Fa "int iovcnt"
+.Fa "off_t offset"
+.Fc
+.Sh DESCRIPTION
+.Fn write
+尝试从
+.Fa buf
+指向的缓冲区，
+将
+.Fa nbyte
+字节的数据写入描述符
+.Fa fildes
+所引用的对象。
+.Fn writev
+执行相同的操作，
+但会从
+.Fa iov
+数组的成员所指定的
+.Fa iovcnt
+个缓冲区收集输出数据：
+iov[0], iov[1], ..., iov[iovcnt\|-\|1]。
+.Fn pwrite
+和
+.Fn pwritev
+执行相同的功能，
+但会写入文件中的指定位置，
+且不修改文件指针。
+.Pp
+对于
+.Fn writev
+和
+.Fn pwritev
+而言，
+.Fa iovec
+结构体定义如下：
+.Pp
+.Bd -literal -offset indent -compact
+struct iovec {
+	char   *iov_base;  /* Base address. */
+	size_t iov_len;    /* Length. */
+};
+.Ed
+.Pp
+每个
+.Fa iovec
+条目指定内存中一块区域的基地址和长度，
+待写入的数据即来自该区域。
+.Fn writev
+和
+.Fn pwritev
+在继续处理下一个区域之前，
+总是会先完整写入当前区域。
+.Pp
+在支持定位的对象上，
+.Fn write
+从与
+.Fa fildes
+关联的指针所给出的位置开始写入，
+参见
+.Xr lseek 2
+手册页。
+从
+.Fn write
+返回时，
+该指针会按已写入的字节数递增。
+.Pp
+不支持定位的对象总是从当前位置开始写入。
+与此类对象关联的指针值是未定义的。
+.Pp
+如果实际用户不是超级用户，
+.Fn write
+会清除文件上的 set-user-id 位。
+这可防止用户
+.Dq 捕获
+超级用户拥有的可写 set-user-id 文件以破坏系统安全。
+.Pp
+在受流控影响的对象（例如套接字）上使用非阻塞 I/O 时，
+.Fn write
+和
+.Fn writev
+写入的字节数可能少于请求值；
+必须记录返回值，
+并应当在条件允许时重试剩余操作。
+.Pp
+如果参数
+.Fa nbyte
+超过
+.Dv INT_MAX
+上限，
+.Fn write
+和
+.Fn pwrite
+将会失败，
+且不会尝试部分写入。
+.Sh RETURN VALUES
+成功完成时，
+返回已写入的字节数。
+否则返回 -1，
+并设置全局变量
+.Va errno
+以指示错误。
+.Sh ERRORS
+如果出现以下情况，
+.Fn write ,
+.Fn writev ,
+.Fn pwrite
+和
+.Fn pwritev
+系统调用将会失败，
+且文件指针保持不变：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EDQUOT
+用户在该文件所在文件系统上的磁盘块配额已耗尽。
+.\" ===========
+.It Bq Er EFAULT
+.Fa iov
+的一部分或待写入文件的数据，
+指向进程已分配地址空间之外。
+.\" ===========
+.It Bq Er EINVAL
+与
+.Fa fildes
+关联的指针为负值。
+.El
+.Pp
+如果出现以下情况，
+.Fn write
+和
+.Fn pwrite
+系统调用将会失败，
+且文件指针保持不变：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EAGAIN
+该文件被标记为非阻塞 I/O，
+且无法立即写入任何数据。
+.\" ===========
+.It Bq Er EBADF
+.Fa fildes
+不是一个以写入模式打开的有效文件描述符。
+.\" ===========
+.It Bq Er ECONNRESET
+尝试对未连接的套接字进行写入。
+.\" ===========
+.It Bq Er EFBIG
+尝试写入超过进程文件大小限制或最大文件大小的文件。
+.\" ===========
+.It Bq Er EFBIG
+该文件为常规文件，
+.Fa nbyte
+大于 0，
+且起始位置大于或等于
+.Fa fildes
+关联打开文件描述中的最大偏移量。
+.\" ===========
+.It Bq Er EINTR
+在写入完成前，
+有信号中断了该写入操作。
+.\" ===========
+.It Bq Er EINVAL
+为
+.Fa nbyte
+提供的值超过了
+.Dv INT_MAX
+上限。
+.\" ===========
+.It Bq Er EIO
+在读取或写入文件系统时发生 I/O 错误。
+.\" ===========
+.It Bq Er ENETDOWN
+尝试对套接字进行写入，
+但用于到达目标的本地网络接口已关闭。
+.\" ===========
+.It Bq Er ENETUNREACH
+尝试对套接字进行写入，
+且没有到达该网络的路由。
+.\" ===========
+.It Bq Er ENOSPC
+该文件所在的文件系统上没有剩余可用空间。
+.\" ===========
+.It Bq Er ENXIO
+请求指向不存在的设备，
+或该请求超出了设备的能力范围。
+.\" ===========
+.It Bq Er EPIPE
+尝试向未被任何进程打开以供读取的管道进行写入。
+.\" ===========
+.It Bq Er EPIPE
+尝试向类型为
+.Dv SOCK_STREAM
+且未连接到对端套接字的套接字进行写入。
+.\" ===========
+.It Bq Er EDEADLK
+该文件是需要实体化的
+.Dq dataless
+（无数据）文件，
+且当前线程或进程的 I/O 策略
+.Po 参见
+.Xr getiopolicy_np 3
+.Pc
+禁止无数据文件实体化。
+.El
+.Pp
+.Fn write
+和
+.Fn writev
+调用还可能返回以下错误：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EAGAIN
+参见下文的 EWOULDBLOCK。
+.\" ===========
+.It Bq Er EWOULDBLOCK
+该文件描述符对应一个套接字，
+已标记为 O_NONBLOCK，
+且写入将会阻塞。
+具体错误码取决于协议，
+但 EWOULDBLOCK 更常见。
+.El
+.Pp
+此外，
+.Fn writev
+还可能返回以下错误之一：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EDESTADDRREQ
+当向已通过
+.Xr connect 2
+或
+.Xr connectx 2
+设置目标地址的
+.Ux
+域数据报套接字写入时，
+目标已不再可用。
+.\" ===========
+.It Bq Er ENOBUFS
+向套接字写入时，
+mbuf 池已完全耗尽。
+.El
+.Pp
+.Fn writev
+和
+.Fn pwritev
+调用还可能返回以下错误：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EINVAL
+.Fa Iovcnt
+小于或等于 0，
+或大于
+.Dv UIO_MAXIOV
+上限。
+.\" ===========
+.It Bq Er EINVAL
+.Fa iov
+数组中的某个
+.Fa iov_len
+值为负。
+.\" ===========
+.It Bq Er EINVAL
+.Fa iov
+数组中各
+.Fa iov_len
+值的总和溢出了 32 位整数。
+.El
+.Pp
+.Fn pwrite
+和
+.Fn pwritev
+调用还可能返回以下错误：
+.Bl -tag -width Er
+.\" ===========
+.It Bq Er EINVAL
+指定的文件偏移量无效。
+.\" ===========
+.It Bq Er ESPIPE
+该文件描述符关联到管道、套接字或 FIFO。
+.El
+.Sh LEGACY SYNOPSIS
+.Fd #include <sys/types.h>
+.Fd #include <sys/uio.h>
+.Fd #include <unistd.h>
+.Pp
+上述所有三个函数都需要包含这些头文件。
+.Sh SEE ALSO
+.Xr fcntl 2 ,
+.Xr lseek 2 ,
+.Xr open 2 ,
+.Xr pipe 2 ,
+.Xr select 2 ,
+.Xr compat 5
+.Sh STANDARDS
+.Fn write
+函数调用预期符合
+.St -p1003.1-90
+标准。
+.Fn writev
+和
+.Fn pwrite
+函数预期符合
+.St -xpg4.2
+标准。
+.Fn pwritev
+为非标准函数。
+.Sh HISTORY
+.Fn pwrite
+函数调用出现于
+.At V.4
+中。
+.Fn writev
+函数调用出现于
+.Bx 4.2
+中。
+.Fn write
+函数调用出现于
+.At v6
+中。

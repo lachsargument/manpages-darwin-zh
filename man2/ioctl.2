@@ -1,0 +1,119 @@
+.\"	$NetBSD: ioctl.2,v 1.5 1995/02/27 12:33:47 cgd Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"     @(#)ioctl.2	8.2 (Berkeley) 12/11/93
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/ioctl.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd December 11, 1993
+.Dt IOCTL 2
+.Os BSD 4
+.Sh NAME
+.Nm ioctl
+.Nd 控制设备
+.Sh SYNOPSIS
+.Fd #include <sys/ioctl.h>
+.Ft int
+.Fo ioctl
+.Fa "int fildes"
+.Fa "unsigned long request"
+.Fa "..."
+.Fc
+.Sh DESCRIPTION
+.Fn ioctl
+函数用于操作特殊文件的底层设备参数。
+特别是，
+可通过
+.Fn ioctl
+请求控制字符特殊文件（如终端）的许多操作特性。
+参数
+.Fa fildes
+必须是已打开的文件描述符。
+.Pp
+ioctl
+.Fa request
+中编码了参数是
+.Dq in
+参数还是
+.Dq out
+参数，
+以及参数
+.Fa argp
+的字节大小。
+用于指定 ioctl
+.Fa request
+的宏和定义位于
+.Ao Pa sys/ioctl.h Ac
+文件中。
+.Sh RETURN VALUES
+如果发生错误，
+则返回 -1 并设置
+.Va errno
+以指示该错误。
+.Sh ERRORS
+.Fn ioctl
+将在以下情况下失败：
+.Bl -tag -width Er
+.\" ==========
+.It Bq Er EBADF
+.Fa fildes
+不是有效的描述符。
+.\" ==========
+.It Bq Er EINVAL
+.Fa Request
+或
+.Fa argp
+无效。
+.\" ==========
+.It Bq Er ENOTTY
+.Fa fildes
+未与字符特殊设备关联。
+.\" ==========
+.It Bq Er ENOTTY
+指定的请求不适用于描述符
+.Fa fildes
+所引用的对象类型。
+.El
+.Sh SEE ALSO
+.Xr cdio 1 ,
+.Xr chio 1 ,
+.Xr mt 1 ,
+.Xr execve 2 ,
+.Xr fcntl 2 ,
+.Xr intro 4 ,
+.Xr tty 4
+.Sh HISTORY
+.Fn ioctl
+函数调用出现于
+.At v7
+中。

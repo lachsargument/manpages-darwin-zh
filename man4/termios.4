@@ -1,0 +1,1489 @@
+.\"	$NetBSD: termios.4,v 1.5 1994/11/30 16:22:36 jtc Exp $
+.\"
+.\" Copyright (c) 1991, 1992, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"	@(#)termios.4	8.4 (Berkeley) 4/19/94
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man4/termios.4
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd April 19, 1994
+.Dt TERMIOS 4
+.Os BSD 4
+.Sh NAME
+.Nm termios
+.Nd 通用终端线路规程
+.Sh SYNOPSIS
+.Fd #include <termios.h>
+.Sh DESCRIPTION
+本文描述一种通用的终端线路规程，
+该规程受 tty 异步通信端口支持。
+.Ss 打开终端设备文件
+打开终端文件时，
+通常会令进程等待直到建立连接。
+对于大多数硬件而言，
+硬件
+.Dv CARRIER line
+置位即表示连接已建立。
+如果终端文件关联的 termios 结构体在 cflag 中设置了
+.Dv CLOCAL
+标志，
+或者在调用
+.Xr open 2
+时设置了
+.Dv O_NONBLOCK
+标志，
+则即使当前不存在连接，
+打开操作也会成功。
+在实践中，
+应用程序很少打开这些文件；
+它们由特定程序打开，
+例如
+.Xr getty 2
+或
+.Xr rlogind 2
+这样的程序，
+并成为应用程序的标准输入、输出和错误文件。
+.Ss 作业控制简介
+每个进程都关联到一个特定的进程组和会话。
+这种分组具有层级结构：
+特定进程组的每个成员都属于同一个会话。
+此结构用于管理相关进程组以实现
+.\" .Gw "job control" ;
+.Em 作业控制
+的目的；
+即通过键盘（或通过程序控制）同时停止或重启复杂命令的能力，
+所谓复杂命令是指由一个或多个相关进程组成的命令。
+划分为进程组允许向整个组投递用于停止或启动的信号，
+同时也能仲裁哪个进程组有权访问单个控制终端。
+在更高层次上划分为会话，
+是为了限制作业控制相关的信号和系统调用，
+使其仅作用于特定“登录”实例产生的进程内。
+通常在用户登录时会创建一个会话，
+登录终端则被设为控制终端；
+从该登录 shell 派生的所有进程都处于同一会话中，
+并继承该控制终端。
+以交互方式运行（即从终端读取命令）的作业控制 shell，
+通常通过将相关进程放入同一进程组来把它们归为一组。
+同一进程组中的一组进程统称为一个“作业”。
+当终端的前台进程组与某个特定作业的进程组相同时，
+称该作业处于“前台”。
+如果该终端仍是控制终端，
+但其进程组与某作业的进程组不同，
+则称该作业处于“后台”。
+通常 shell 会读取一条命令并启动执行该命令的作业。
+若命令要在前台启动（常见情况），
+shell 会将终端的进程组设为所启动作业的进程组，
+等待作业完成，
+然后再将终端的进程组设回其自身的进程组（即将自己放回前台）。
+若作业要在后台启动（由 shell 运算符“&”指定），
+它绝不会更改终端的进程组，
+也不会等待作业完成（即立即尝试读取下一条命令）。
+若作业在前台启动，
+用户可键入一个按键（通常为
+.Ql \&^Z
+键），
+该按键会生成终端停止信号
+.Pq Dv SIGTSTP
+从而使整个作业停止。
+shell 会检测到作业已停止，
+并在将自己置于前台后恢复运行。
+shell 还提供用于将已停止的作业放到后台的命令，
+以及用于将已停止或后台作业放到前台的命令。
+.Ss 孤儿进程组
+孤儿进程组是指这样的进程组：
+其中没有任何进程的父进程位于同一会话内的不同进程组中。
+从概念上讲，它是指当自身被停止时，
+没有父进程能对此采取任何处理的进程组。
+例如，初始登录 shell 通常就处于孤儿进程组中。
+孤儿进程组不受键盘生成的停止信号的影响，
+也不受读写控制终端所产生的作业控制信号的影响。
+.Ss 控制终端
+终端可以作为进程的控制终端而属于该进程。
+拥有控制终端的会话中的每个进程都具有相同的控制终端。
+一个终端最多只能是一个会话的控制终端。
+会话的控制终端由会话首进程通过发出
+.Dv TIOCSCTTY
+ioctl 来分配。
+仅打开终端设备文件绝不会获得控制终端。
+当控制终端与会话关联时，
+其前台进程组会被设为会话首进程的进程组。
+.Pp
+在调用
+.Xr fork 2
+函数期间，子进程会继承控制终端。
+当进程使用
+.Xr setsid 2
+函数创建新会话时，
+它会放弃自己的控制终端；
+仍留在旧会话中且曾以此终端作为控制终端的其他进程，
+将继续拥有该控制终端。
+如果其他进程仍保持该控制终端处于打开状态，
+进程并不会仅因关闭其所有关联的文件描述符而放弃控制终端。
+.Pp
+当控制进程终止时，
+控制终端会与当前会话解除关联，
+从而允许新的会话首进程获取它。
+此前会话中其他进程后续对该终端的访问将被拒绝，
+访问该终端的尝试将被视为已检测到调制解调器断开。
+.Ss 终端访问控制
+如果进程位于其控制终端的前台进程组中，
+则允许进行读取操作。
+后台进程组中的进程尝试从其控制终端读取时，
+会向该进程所在组发送
+.Dv SIGTTIN
+信号，除非符合以下特殊情况之一：
+如果正在读取的进程忽略或阻塞了
+.Dv SIGTTIN
+信号，
+或者正在读取的进程所在的进程组是孤儿进程组，
+则
+.Xr read 2
+返回 -1，
+.Va errno
+设为
+.Er EIO
+且不发送任何信号。
+.Dv SIGTTIN
+信号的默认操作是停止收到该信号的进程。
+.Pp
+如果进程位于其控制终端的前台进程组中，
+则允许进行写入操作。
+后台进程组中的进程尝试向其控制终端写入时，
+会向该进程组发送
+.Dv SIGTTOU
+信号，除非符合以下特殊情况之一：
+如果未设置
+.Dv TOSTOP
+标志，
+或者已设置
+.Dv TOSTOP
+且该进程忽略或阻塞了
+.Dv SIGTTOU
+信号，
+则允许该进程向终端写入，
+且不会发送
+.Dv SIGTTOU
+信号。
+如果已设置
+.Dv TOSTOP
+标志，
+且写入进程的进程组为孤儿进程组，
+同时写入进程未忽略或阻塞
+.Dv SIGTTOU
+信号，
+则
+.Xr write
+返回 -1，并将 errno 设为
+.Er EIO
+且不发送任何信号。
+.Pp
+某些设置终端参数的调用按与写入相同的方式处理，
+只是会忽略
+.Dv TOSTOP
+标志；
+也就是说，其效果与设置了
+.Dv TOSTOP
+时的终端写入操作完全相同。
+.Ss 输入处理与读取数据
+与终端设备文件关联的终端设备可以工作在全双工模式下，
+因此即使在发生输出时也可能有数据到达。
+每个终端设备文件都关联有一个输入队列，
+在进程读取之前，系统会将传入的数据存入该队列。
+系统对输入队列中可存储的字节数施加了
+.Pf \&{ Dv MAX_INPUT Ns \&}
+的上限。
+超出此上限时系统的行为取决于 termios 结构
+.Fa c_iflag
+字段中
+.Dv IMAXBEL
+标志的设置。
+如果设置了该标志，
+每当输入队列已满而收到字符时，
+都会向终端发送一个
+.Tn ASCII
+.Dv BEL
+字符。
+否则，在收到该字符时会刷新输入队列。
+.Pp
+有两种通用类型的输入处理方式，
+取决于终端设备文件处于规范模式还是非规范模式。
+此外，输入字符还会根据
+.Fa c_iflag
+和
+.Fa c_lflag
+字段进行处理。
+此类处理可包括回显，
+它通常是指从终端收到输入字符后立即将其传回终端。
+这对于能够工作在全双工模式下的终端很有用。
+.Pp
+向从终端设备文件读取数据的进程提供数据的方式，
+取决于终端设备文件处于规范模式还是非规范模式。
+.Pp
+另一个决定因素是是否通过
+.Xr open()
+或
+.Xr fcntl()
+设置了
+.Dv O_NONBLOCK
+标志。
+如果清除了
+.Dv O_NONBLOCK
+标志，
+则读取请求会阻塞，
+直到有数据可用或收到信号为止。
+如果设置了
+.Dv O_NONBLOCK
+标志，
+则读取请求不会阻塞，
+而是以以下三种方式之一完成：
+.Bl -enum -offset indent
+.It
+如果有足够的数据可满足整个请求且读取成功完成，
+则返回实际读取的字节数。
+.It
+如果没有足够的数据满足整个请求，
+但在尽可能读取数据后读取成功完成，
+则返回实际读取的字节数。
+.It
+如果没有可用数据，
+则将 errno 设为
+.Er EAGAIN
+且读取返回 -1。
+.El
+.Pp
+数据何时可用取决于输入处理模式是规范模式还是非规范模式。
+.Ss 规范模式输入处理
+在规范模式输入处理中，
+终端输入按行为单位进行处理。
+行由换行符
+.Ql \&\en
+字符、文件结束符
+.Pq Dv EOF
+或行结束符
+.Pq Dv EOL
+界定。
+有关
+.Dv EOF
+和
+.Dv EOL
+的更多信息，请参见
+.Sx 特殊字符
+一节。
+这意味着在键入整行或收到信号之前，
+读取请求不会返回。
+此外，无论读取调用中请求多少字节，
+最多也只返回一行数据。
+不过，并不需要一次读取整行；
+单次读取可以请求任意数量的字节（甚至是一个字节），
+而不会丢失信息。
+.Pp
+.Pf \&{ Dv MAX_CANON Ns \&}
+是一行中字节数的上限。
+超出此上限与超出输入队列上限
+.Pf \&{ Dv MAX_INPUT Ns \&}
+时的系统行为相同。
+.Pp
+当收到两个特殊字符之一，
+即
+.Dv ERASE
+或
+.Dv KILL
+字符时，
+会执行擦除和删除行处理；参见
+.Sx 特殊字符
+一节。
+此处理影响输入队列中尚未被换行符
+.Dv NL,
+.Dv EOF
+字符或
+.Dv EOL
+字符界定的数据。
+这些未界定的数据构成了当前行。
+如果当前行中存在字符，
+.Dv ERASE
+字符会删除最后一个字符。
+如果当前行中存在数据，
+.Dv KILL
+字符会删除当前行中的所有数据。
+如果当前行中没有数据，
+.Dv ERASE
+和
+.Dv KILL
+字符不产生任何效果。
+.Dv ERASE
+和
+.Dv KILL
+字符本身不会被放入输入队列。
+.Ss 非规范模式输入处理
+在非规范模式输入处理中，
+输入字节不会组装成行，
+也不会进行擦除和删除行处理。
+.Fa c_cc
+数组中
+.Dv MIN
+和
+.Dv TIME
+成员的值用于决定如何处理收到的字节。
+.Pp
+.Dv MIN
+表示
+.Xr read
+函数成功返回时应当收到的最小字节数。
+.Dv TIME
+是一个粒度为 0.1 秒的定时器，
+用于使突发和短时数据传输超时。
+当
+.Dv MIN
+的值大于
+.Dv \&{ Dv MAX_INPUT Ns \&}
+时，对该请求的响应是未定义的。
+下面描述
+.Dv MIN
+和
+.Dv TIME
+的四种可能取值情况及其交互方式。
+.Ss "情况 A：MIN > 0，TIME > 0"
+在此情况下，
+.Dv TIME
+用作字节间定时器，
+并在收到第一个字节后激活。
+由于它是字节间定时器，
+每收到一个字节后都会重置。
+.Dv MIN
+与
+.Dv TIME
+之间的交互如下：
+一旦收到一个字节，
+字节间定时器即启动。
+如果在字节间定时器到期前收到了
+.Dv MIN
+个字节（请记住每收到一个字节都会重置定时器），
+则读取请求得到满足。
+如果定时器在收到
+.Dv MIN
+个字节之前到期，
+则将截至此时收到的字符返回给用户。
+注意，如果
+.Dv TIME
+到期，至少会返回一个字节，
+因为除非收到了字节，
+否则该定时器不会被启用。
+在此情况下
+.Pf \&( Dv MIN
+> 0，
+.Dv TIME
+> 0），
+读取会阻塞，
+直到收到第一个字节激活
+.Dv MIN
+和
+.Dv TIME
+机制，或收到信号为止。
+如果在调用 read() 时缓冲区中已有数据，
+其结果等同于在调用 read() 后立即收到数据。
+.Ss "情况 B：MIN > 0，TIME = 0"
+在此情况下，由于
+.Dv TIME
+的值为零，
+定时器不起作用，
+只有
+.Dv MIN
+起决定作用。
+在收到
+.Dv MIN
+个字节或收到信号之前，
+挂起的读取请求不会得到满足（即阻塞直到收到
+.Dv MIN
+个字节）。
+使用此方式读取基于记录的终端
+.Dv I/O
+的程序可能在读取操作中无限期阻塞。
+.Ss "情况 C：MIN = 0，TIME > 0"
+在此情况下，由于
+.Dv MIN
+= 0，
+.Dv TIME
+不再表示字节间定时器。
+此时它用作读取定时器，
+在开始处理读取函数时立即激活。
+一旦收到单个字节或读取定时器到期，
+读取请求即得到满足。
+注意，在此情况下如果定时器到期，
+则不返回任何字节。
+如果定时器未到期，
+满足读取请求的唯一方式是收到一个字节。
+在此情况下，读取不会为等待字节而无限期阻塞；
+如果在发起读取后的
+.Dv TIME Ns *0.1
+秒内未收到任何字节，
+则读取返回 0 且未读取任何数据。
+如果在读取时缓冲区中已有数据，
+定时器的启动方式等同于在读取后立即收到数据。
+.Ss 情况 D：MIN = 0，TIME = 0
+无需等待更多字节输入，
+直接返回请求的字节数与当前可用字节数中的较小值。
+如果没有可用字符，
+read 返回 0 且未读取任何数据。
+.Ss 写入数据与输出处理
+当进程向终端设备文件写入一个或多个字节时，
+这些字节会根据
+.Fa c_oflag
+字段进行处理，参见
+.Sx 输出模式
+一节。
+实现可以提供缓冲机制；
+因此，当 write() 调用完成时，
+所有写入的字节均已安排传输到设备，
+但传输不一定已经完成。
+.\" See also .Sx "6.4.2" for the effects of
+.\" .Dv O_NONBLOCK
+.\" on write.
+.Ss 特殊字符
+某些字符在输入或输出或两者中具有特殊功能。
+这些功能汇总如下：
+.Bl -tag -width indent
+.It Dv INTR
+输入特殊字符，如果启用了
+.Dv ISIG
+标志则被识别，参见
+.Sx 本地模式
+一节。
+它会生成
+.Dv SIGINT
+信号并发送给以该终端为控制终端的前台进程组中的所有进程。
+如果设置了
+.Dv ISIG
+标志，
+.Dv INTR
+字符在处理时会被丢弃。
+.It Dv QUIT
+输入特殊字符，如果启用了
+.Dv ISIG
+标志则被识别。
+它会生成
+.Dv SIGQUIT
+信号并发送给以该终端为控制终端的前台进程组中的所有进程。
+如果设置了
+.Dv ISIG
+标志，
+.Dv QUIT
+字符在处理时会被丢弃。
+.It Dv ERASE
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+擦除当前行中的最后一个字符；
+参见
+.Sx 规范模式输入处理
+一节。
+它不会擦除超过由
+.Dv NL
+字符、
+.Dv EOF
+字符或
+.Dv EOL
+字符界定的行首。
+如果设置了
+.Dv ICANON
+标志，
+.Dv ERASE
+字符在处理时会被丢弃。
+.It Dv KILL
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+删除由
+.Dv NL
+字符、
+.Dv EOF
+字符或
+.Dv EOL
+字符界定的整行。
+如果设置了
+.Dv ICANON
+标志，
+.Dv KILL
+字符在处理时会被丢弃。
+.It Dv EOF
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+收到该字符时，所有等待读取的字节立即传递给进程，
+无需等待换行符，
+并且
+.Dv EOF
+字符会被丢弃。
+因此，如果没有等待读取的字节（即
+.Dv EOF
+出现在行首），
+则 read() 返回的字节计数为 0，
+表示文件结束指示。
+如果设置了
+.Dv ICANON
+标志，
+.Dv EOF
+字符在处理时会被丢弃。
+.Dv NL
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+它是行分隔符
+.Ql \&\en
+字符。
+.It Dv EOL
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+它是一个额外的行分隔符，类似于
+.Dv NL
+字符。
+.It Dv SUSP
+如果启用了
+.Dv ISIG
+标志，收到
+.Dv SUSP
+字符会向以该终端为控制终端的前台进程组中的所有进程发送
+.Dv SIGTSTP
+信号，并且
+.Dv SUSP
+字符在处理时会被丢弃。
+.It Dv STOP
+在输入和输出中均为特殊字符，
+如果设置了输出控制标志
+.Dv IXON
+或输入控制标志
+.Dv IXOFF
+则被识别。
+可用于暂时挂起输出。
+在高速终端上这很有用，
+可防止输出在来得及读取前消失。
+如果设置了
+.Dv IXON
+标志，
+.Dv STOP
+字符在处理时会被丢弃。
+.It Dv START
+在输入和输出中均为特殊字符，
+如果设置了输出控制标志
+.Dv IXON
+或输入控制标志
+.Dv IXOFF
+则被识别。
+可用于恢复被
+.Dv STOP
+字符挂起的输出。
+如果设置了
+.Dv IXON
+标志，
+.Dv START
+字符在处理时会被丢弃。
+.Dv CR
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别；
+它是
+.Tn \&C
+标准 {2} 中所指的
+.Ql \&\er
+字符。
+当设置了
+.Dv ICANON
+和
+.Dv ICRNL
+且未设置
+.Dv IGNCR
+时，该字符会被转换为
+.Dv NL
+字符，且具有与
+.Dv NL
+字符相同的效果。
+.El
+.Pp
+以下特殊字符是本系统定义的扩展，
+不属于 1003.1 termios 的一部分。
+.Bl -tag -width indent
+.It Dv EOL2
+辅助
+.Dv EOL
+字符。
+功能与
+.Dv EOL
+相同。
+.It Dv WERASE
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+根据两种算法之一擦除当前行中的最后一个单词。
+如果未设置
+.Dv ALTWERASE
+标志，首先擦除任何前导空白，
+然后擦除最长连续非空白字符序列。
+如果设置了
+.Dv ALTWERASE
+标志，首先擦除任何前导空白，
+然后擦除最长连续字母/下划线或非字母/下划线序列。
+作为第二种算法中的特例，
+在确定前一个单词是否为字母/下划线序列时，
+会跳过第一个前导非空白字符。
+这听起来令人困惑，但实际上非常实用。
+.It Dv REPRINT
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+使当前输入编辑行被重新打印。
+.It Dv DSUSP
+具有与
+.Dv SUSP
+字符相似的操作，
+不同之处在于当前台进程组中的某个进程向控制终端发出 read() 时，
+才会投递
+.Dv SIGTSTP
+信号。
+.It Dv LNEXT
+输入特殊字符，如果设置了
+.Dv IEXTEN
+标志则被识别。
+收到该字符会使下一个字符按字面值处理。
+.It Dv DISCARD
+输入特殊字符，如果设置了
+.Dv IEXTEN
+标志则被识别。
+收到该字符会切换是否刷新终端输出的状态。
+.It Dv STATUS
+输入特殊字符，如果设置了
+.Dv ICANON
+标志则被识别。
+收到该字符会向终端的前台进程组发送
+.Dv SIGINFO
+信号。
+此外，如果未设置
+.Dv NOKERNINFO
+标志，
+它会使内核向终端写入一条状态消息，
+显示当前平均负载、前台命令名称、其进程 ID、
+符号等待通道、已使用的用户态和系统态秒数、
+该进程获得的 CPU 百分比以及进程的常驻集大小。
+.El
+.Pp
+.Dv NL
+和
+.Dv CR
+字符不能更改。
+其余所有字符的值均可设置，
+并在本文档后面的“特殊控制字符”一节中进行说明。
+.Pp
+与可更改的特殊控制字符关联的特殊字符功能
+可以单独禁用，只需将其值设为
+.Dv {_POSIX_VDISABLE};
+详情参见
+.Sx 特殊控制字符
+一节。
+.Pp
+如果两个或多个特殊字符具有相同的值，
+则收到该字符时执行的功能是未定义的。
+.Ss 调制解调器断开
+如果控制终端的终端接口检测到调制解调器断开，
+且该终端的
+.Fa c_cflag
+字段中未设置
+.Dv CLOCAL
+标志，
+则会向与该终端关联的控制进程发送
+.Dv SIGHUP
+信号。
+除非另有安排，否则这会导致控制进程终止。
+此后任何对 read() 函数的调用均返回 0，
+表示文件结束。
+因此，读取终端文件并检测文件结束的进程
+可以在断开连接后适当地终止。
+.\" If the
+.\" .Er EIO
+.\" condition specified in 6.1.1.4 that applies
+.\" when the implementation supports job control also exists, it is
+.\" unspecified whether the
+.\" .Dv EOF
+.\" condition or the
+.\" .Pf [ Dv EIO
+.\" ] is returned.
+在设备关闭前，
+任何对终端设备的后续 write() 均将
+.Va errno
+设为
+.Er EIO
+并返回 -1。
+.Sh General Terminal Interface
+.Pp
+.Ss 关闭终端设备文件
+当最后一个进程关闭终端设备文件时，
+所有输出都会被发送到设备，
+所有输入都会被丢弃。
+随后，如果在控制模式中设置了
+.Dv HUPCL
+标志，
+且通信端口支持断开功能，
+终端设备便会执行断开操作。
+.Ss 可设置的参数
+需要控制某些终端
+.Tn I/O
+特性的例程通过头文件
+.Aq Pa termios.h
+中定义的 termios 结构体来实现。
+该结构体至少包含四个位标志标量成员以及一个特殊字符数组。
+这些标量标志成员分别命名为：
+.Fa c_iflag
+成员、
+.Fa c_oflag
+成员、
+.Fa c_cflag
+成员和
+.Fa c_lflag
+成员。
+字符数组名为
+.Fa c_cc
+成员，其最大索引为
+.Dv NCCS
+常量。
+.Ss 输入模式
+.Fa c_iflag
+字段的值描述了基本的终端输入控制，
+由以下掩码组成：
+.Pp
+.Bl -tag -width IMAXBEL -offset indent -compact
+.It Dv IGNBRK
+/* 忽略 BREAK 条件 */
+.It Dv BRKINT
+/* 将 BREAK 映射为 SIGINTR */
+.It Dv IGNPAR
+/* 忽略（丢弃）奇偶校验错误 */
+.It Dv PARMRK
+/* 标记奇偶校验和帧错误 */
+.It Dv INPCK
+/* 启用奇偶校验错误检查 */
+.It Dv ISTRIP
+/* 剥离字符的第 8 位 */
+.It Dv INLCR
+/* 将 NL 映射为 CR */
+.It Dv IGNCR
+/* 忽略 CR */
+.It Dv ICRNL
+/* 将 CR 映射为 NL（类似 CRMOD） */
+.It Dv IXON
+/* 启用输出流控制 */
+.It Dv IXOFF
+/* 启用输入流控制 */
+.It Dv IXANY
+/* 任意字符均可在停止后重新启动 */
+.It Dv IMAXBEL
+/* 输入队列满时响铃 */
+.It Dv IUCLC
+/* 将大写字母转换为小写字母 */
+.El
+.Pp
+在异步串行数据传输的上下文中，
+break 条件是指零值位序列持续时间超过发送一个字节的时间。
+即使持续时间相当于多个字节，
+整个零值位序列仍被解释为单个 break 条件。
+在异步串行数据传输以外的上下文中，
+break 条件的定义由实现决定。
+.Pp
+如果设置了
+.Dv IGNBRK
+标志，
+输入时检测到的 break 条件会被忽略，
+即不放入输入队列，因此不会被任何进程读取。
+如果未设置
+.Dv IGNBRK
+而设置了
+.Dv BRKINT
+标志，
+break 条件会刷新输入和输出队列；
+如果该终端是前台进程组的控制终端，
+break 条件还会向该前台进程组生成一个
+.Dv SIGINT
+信号。
+如果既未设置
+.Dv IGNBRK
+也未设置
+.Dv BRKINT
+标志，
+break 条件会被读取为单个
+.Ql \&\e0
+字符；
+或者如果设置了
+.Dv PARMRK
+标志，则读取为
+.Ql \&\e377
+字符、
+.Ql \&\e0
+字符、
+.Ql \&\e0
+字符序列。
+.Pp
+如果设置了
+.Dv IGNPAR
+标志，
+带有帧错误或奇偶校验错误（break 除外）的字节将被忽略。
+.Pp
+如果设置了
+.Dv PARMRK
+且未设置
+.Dv IGNPAR
+标志，
+带有帧错误或奇偶校验错误（break 除外）的字节
+会作为三字符序列
+.Ql \&\e377
+字符、
+.Ql \&\e0
+字符、X 传递给应用程序，
+其中
+.Ql \&\e377
+字符、
+.Ql \&\e0
+字符是每个序列前导的双字符标志，
+而 X 是错误接收到的字符数据。
+为避免在此情况下产生歧义，
+如果未设置
+.Dv ISTRIP
+标志，
+有效的
+.Ql \&\e377
+字符会作为
+.Ql \&\e377
+字符、
+.Ql \&\e377
+字符传递给应用程序。
+如果既未设置
+.Dv PARMRK
+也未设置
+.Dv IGNPAR
+标志，
+帧错误或奇偶校验错误（break 除外）
+会作为单个字符
+.Ql \&\e0
+传递给应用程序。
+.Pp
+如果设置了
+.Dv INPCK
+标志，则启用输入奇偶校验检查。
+如果未设置
+.Dv INPCK
+标志，则禁用输入奇偶校验检查，
+允许生成输出奇偶校验而不产生输入奇偶校验错误。
+注意，输入奇偶校验检查的启用或禁用
+独立于奇偶校验检测的启用或禁用，参见
+.Sx 控制模式
+一节。
+如果启用了奇偶校验检测但禁用了输入奇偶校验检查，
+终端所连接的硬件会识别奇偶校验位，
+但终端特殊文件不会检查该位是否设置正确。
+.Pp
+如果设置了
+.Dv ISTRIP
+标志，有效的输入字节首先会被剥离为七位，
+否则处理全部八位。
+.Pp
+如果设置了
+.Dv INLCR
+标志，收到的
+.Dv NL
+字符会转换为
+.Dv CR
+字符。
+如果设置了
+.Dv IGNCR
+标志，收到的
+.Dv CR
+字符会被忽略（不被读取）。
+如果未设置
+.Dv IGNCR
+而设置了
+.Dv ICRNL
+标志，收到的
+.Dv CR
+字符会转换为
+.Dv NL
+字符。
+.Pp
+如果设置了
+.Dv IXON
+标志，则启用启停输出控制。
+收到
+.Dv STOP
+字符会挂起输出，
+收到
+.Dv START
+字符会重启输出。
+如果同时设置了
+.Dv IXANY
+标志，则任意字符都可以重启输出。
+当设置了
+.Dv IXON
+时，
+.Dv START
+和
+.Dv STOP
+字符不会被读取，
+而仅执行流控制功能。
+当未设置
+.Dv IXON
+时，
+.Dv START
+和
+.Dv STOP
+字符会被读取。
+.Pp
+如果设置了
+.Dv IXOFF
+标志，则启用启停输入控制。
+系统应根据需要传输一个或多个
+.Dv STOP
+字符（旨在使终端设备停止传输数据），
+以防止输入队列溢出并导致
+.Sx 输入处理与读取数据
+一节中所述的未定义行为；
+并且一旦设备可继续传输数据而无溢出输入队列的风险，
+系统就应传输一个或多个
+.Dv START
+字符（旨在使终端设备恢复传输数据）。
+传输
+.Dv STOP
+和 START 字符的精确条件由实现定义。
+.Pp
+如果设置了
+.Dv IMAXBEL
+且输入队列已满，
+后续输入应导致一个
+.Tn ASCII
+.Dv BEL
+字符传输到输出队列。
+.Pp
+如果设置了
+.Dv IUCLC
+标志，输入时字符将从大写转换为小写。
+.Pp
+open() 之后的初始输入控制值由实现定义。
+.Ss 输出模式
+.Fa c_oflag
+字段的值描述了基本的终端输出控制，
+由以下掩码组成：
+.Pp
+.Bl -tag -width OXTABS -offset indent -compact
+.It Dv OPOST
+/* 启用以下输出处理 */
+.It Dv ONLCR
+/* 将 NL 映射为 CR-NL (类似
+.Dv CRMOD)
+*/
+.It Dv OXTABS
+/* 将制表符扩展为空格 */
+.It Dv ONOEOT
+/* 在输出时丢弃
+.Dv EOT
+即
+.Ql \&^D
+字符 */
+.It Dv OCRNL
+/* 将 CR 映射为 NL */
+.It Dv OLCUC
+/* 将小写字母转换为大写字母 */
+.It Dv ONOCR
+/* 在第 0 列不输出 CR */
+.It Dv ONLRET
+/* NL 执行 CR 功能 */
+.El
+.Pp
+如果设置了
+.Dv OPOST
+标志，则按如下方式解释其余标志掩码；
+否则字符按原样传输，不做更改。
+.Pp
+如果设置了
+.Dv ONLCR
+标志，换行符会转换为回车加换行符。
+.Pp
+如果设置了
+.Dv OXTABS
+标志，
+制表符会扩展为相应数量的空格（假设制表位为 8 列）。
+.Pp
+如果设置了
+.Dv ONOEOT
+标志，输出时会丢弃
+.Tn ASCII
+.Dv EOT
+字符。
+.Pp
+如果设置了
+.Dv OCRNL
+标志，回车符会转换为换行符。
+.Pp
+如果设置了
+.Dv OLCUC
+标志，输出时小写字母会转换为大写字母。
+.Pp
+如果设置了
+.Dv ONOCR
+标志，位于第 0 列时不输出 CR 字符。
+.Pp
+如果设置了
+.Dv ONLRET
+标志，输出时 NL 还会执行 CR 操作，
+并将当前列重置为 0。
+.Ss 控制模式
+.Fa c_cflag
+字段的值描述了基本的终端硬件控制，
+由以下掩码组成。
+并非所有硬件都支持所有指定的值。
+.Pp
+.Bl -tag -width CRTSXIFLOW -offset indent -compact
+.It Dv CSIZE
+/* 字符大小掩码 */
+.It Dv CS5
+/* 5 位（伪） */
+.It Dv CS6
+/* 6 位 */
+.It Dv CS7
+/* 7 位 */
+.It Dv CS8
+/* 8 位 */
+.It Dv CSTOPB
+/* 发送 2 个停止位 */
+.It Dv CREAD
+/* 启用接收器 */
+.It Dv PARENB
+/* 启用奇偶校验 */
+.It Dv PARODD
+/* 奇校验，否则为偶校验 */
+.It Dv HUPCL
+/* 最后关闭时挂断 */
+.It Dv CLOCAL
+/* 忽略调制解调器状态线 */
+.It Dv CCTS_OFLOW
+/*
+.Dv CTS
+输出流控制 */
+.It Dv CRTSCTS
+/* 与
+.Dv CCTS_OFLOW
+相同 */
+.It Dv CRTS_IFLOW
+/* RTS 输入流控制 */
+.It Dv MDMBUF
+/* 通过载波控制输出流 */
+.El
+.Pp
+.Dv CSIZE
+位以比特为单位指定发送和接收的字节大小。
+.Fa c_cflag
+字段与
+.Dv CSIZE
+做掩码运算后，与
+.Dv CS5
+值、
+.Dv CS6
+值、
+.Dv CS7
+值或
+.Dv CS8
+值进行比较。
+此大小不包括奇偶校验位（如果有）。
+如果设置了
+.Dv CSTOPB
+标志，则使用两个停止位，
+否则使用一个停止位。
+例如，在 110 波特下通常使用两个停止位。
+.Pp
+如果设置了
+.Dv CREAD
+标志，则启用接收器。
+否则不会接收到任何字符。
+并非所有硬件都支持此位。
+事实上，此标志相当多余，
+若非它是
+.Nm termios
+规范的一部分，本应将其省略。
+.Pp
+如果设置了
+.Dv PARENB
+标志，则启用奇偶校验生成与检测，
+并在每个字符中添加一个奇偶校验位。
+如果启用了奇偶校验，
+设置
+.Dv PARODD
+将指定奇校验，否则使用偶校验。
+.Pp
+如果设置了
+.Dv HUPCL
+标志，
+当最后一个打开该端口的进程关闭端口或进程终止时，
+该端口的调制解调器控制线会被拉低。
+调制解调器连接随之断开。
+.Pp
+如果设置了
+.Dv CLOCAL
+标志，
+连接不依赖于调制解调器状态线的状态。
+如果清除了
+.Dv CLOCAL
+标志，则会监视调制解调器状态线。
+.Pp
+在正常情况下，
+调用 open() 函数会等待调制解调器连接完成。
+但是，如果设置了
+.Dv O_NONBLOCK
+标志或已设置
+.Dv CLOCAL
+标志，open() 函数会立即返回而不等待连接。
+.Pp
+.Dv CCTS_OFLOW
+.Pf ( Dv CRTSCTS )
+标志当前未使用。
+.Pp
+如果设置了
+.Dv MDMBUF
+标志，则输出流控制由载波检测状态控制。
+.Pp
+如果为其设置控制模式的对象不是异步串行连接，
+某些模式可能会被忽略；
+例如，若尝试在连接到另一主机终端的网络连接上设置波特率，
+则在其直连机器与该终端的连接上，
+波特率可能被设置，也可能不被设置。
+.Ss 本地模式
+.Fa c_lflag
+字段的值描述了各种功能的控制，
+由以下掩码组成。
+.Pp
+.Bl -tag -width NOKERNINFO -offset indent -compact
+.It Dv ECHOKE
+/* 整行删除时的视觉擦除 */
+.It Dv ECHOE
+/* 视觉擦除字符 */
+.It Dv ECHO
+/* 启用回显 */
+.It Dv ECHONL
+/* 即使
+.Dv ECHO
+关闭也回显
+.Dv NL
+字符 */
+.It Dv ECHOPRT
+/* 用于硬拷贝终端的视觉擦除模式 */
+.It Dv ECHOCTL
+/* 将控制字符回显为 ^(Char) */
+.It Dv ISIG
+/* 启用信号
+.Dv INTR
+字符、
+.Dv QUIT
+字符和
+.Dv [D]SUSP
+信号 */
+.It Dv ICANON
+/* 规范化输入行 */
+.It Dv ALTWERASE
+/* 使用替代的
+.Dv WERASE
+算法 */
+.It Dv IEXTEN
+/* 启用
+.Dv DISCARD
+和
+.Dv LNEXT
+功能 */
+.It Dv EXTPROC
+/* 外部处理 */
+.It Dv TOSTOP
+/* 停止产生输出的后台作业 */
+.It Dv FLUSHO
+/* 输出正在刷新（状态） */
+.It Dv NOKERNINFO
+/*
+.Dv VSTATUS
+不产生内核输出 */
+.It Dv PENDIN
+/* XXX 待重新打印的输入（状态） */
+.It Dv NOFLSH
+/* 中断后不刷新队列 */
+.El
+.Pp
+如果设置了
+.Dv ECHO
+标志，输入字符会回显到终端。
+如果未设置
+.Dv ECHO
+标志，则不回显输入字符。
+.Pp
+如果设置了
+.Dv ECHOE
+和
+.Dv ICANON
+标志，且条件允许，
+.Dv ERASE
+字符会使终端从显示中擦除当前行的最后一个字符。
+如果没有字符可擦除，
+实现可以回显提示表明此情况，或者不做任何操作。
+.Pp
+如果设置了
+.Dv ECHOK
+和
+.Dv ICANON
+标志，
+.Dv KILL
+字符会导致当前行被丢弃，
+并且系统在
+.Dv KILL
+字符之后回显
+.Ql \&\en
+字符。
+.Pp
+如果设置了
+.Dv ECHOKE
+和
+.Dv ICANON
+标志，
+.Dv KILL
+字符会导致当前行被丢弃，
+且系统使终端从显示中擦除该行。
+.Pp
+如果设置了
+.Dv ECHOPRT
+和
+.Dv ICANON
+标志，系统会假定显示设备是打印设备，
+并在处理
+.Dv ERASE
+字符时打印反斜杠和被擦除的字符，
+随后再打印一个正斜杠。
+.Pp
+如果设置了
+.Dv ECHOCTL
+标志，
+系统会以可见方式回显控制字符，
+即使用脱字符后跟该控制字符。
+.Pp
+如果设置了
+.Dv ALTWERASE
+标志，系统在处理
+.Dv WERASE
+字符时使用替代算法来确定单词的构成（参见
+.Dv WERASE
+字符说明）。
+.Pp
+如果设置了
+.Dv ECHONL
+和
+.Dv ICANON
+标志，即使未设置
+.Dv ECHO
+标志，也会回显
+.Ql \&\en
+字符。
+.Pp
+如果设置了
+.Dv ICANON
+标志，则启用规范处理。
+这会启用擦除和删除行编辑功能，
+以及将输入字符组装成由
+.Dv NL,
+.Dv EOF
+字符和
+.Dv EOL,
+界定的行，如
+.Sx 规范模式输入处理
+一节所述。
+.Pp
+如果未设置
+.Dv ICANON
+标志，读取请求直接从输入队列得到满足。
+在至少收到
+.Dv MIN
+个字节或字节间的超时值
+.Dv TIME
+到期之前，读取请求不会得到满足。
+该时间值以十分之一秒为单位。
+更多详情请参见
+.Sx 非规范模式输入处理
+一节。
+.Pp
+如果设置了
+.Dv ISIG
+标志，则会对照特殊控制字符
+.Dv INTR
+字符、
+.Dv QUIT
+字符和
+.Dv SUSP
+字符（仅作业控制）检查每个输入字符。
+如果输入字符匹配其中之一，
+则执行与该字符关联的功能。
+如果未设置
+.Dv ISIG
+标志，则不进行检查。
+因此，只有当设置了
+.Dv ISIG
+时，这些特殊输入功能才可用。
+.Pp
+如果设置了
+.Dv IEXTEN
+标志，则会从输入数据中识别由实现定义的功能。
+设置
+.Dv IEXTEN
+如何与
+.Dv ICANON
+标志、
+.Dv ISIG
+标志、
+.Dv IXON
+标志或
+.Dv IXOFF
+标志交互由实现定义。
+如果未设置
+.Dv IEXTEN
+标志，则不识别由实现定义的功能，
+并且相应的输入字符也不会按
+.Dv ICANON
+标志、
+.Dv ISIG
+标志、
+.Dv IXON
+标志和
+.Dv IXOFF
+标志所述的方式进行处理。
+.Pp
+如果设置了
+.Dv NOFLSH
+标志，则不会执行与
+.Dv INTR
+字符、
+.Dv QUIT
+字符和
+.Dv SUSP
+字符关联的输入和输出队列的常规刷新。
+.Pp
+如果设置了
+.Dv ICANON
+标志，输入时若大写字母前带有 \\ 字符，
+则会保留该大写字母。
+此外，输出时也会在大写字母前添加此前缀。
+.Pp
+此外，以下特殊字符转换也会生效：
+.Pp
+.Bl -column "for:" "use:" -offset indent -compact
+.It Em "原字符： 使用："
+.It Dv ` Ta \&\e'
+.It Dv | Ta \&\e!
+.It Dv ~ Ta \&\e^
+.It Dv { Ta \&\e(
+.It Dv } Ta \&\e)
+.It Dv \&\e Ta \&\e\e
+.El
+.Pp
+如果设置了
+.Dv TOSTOP
+标志，
+当非前台进程组的进程尝试写入其控制终端时，
+会向该进程所在进程组发送
+.Dv SIGTTOU
+信号。
+默认情况下，该信号会停止进程组的成员。
+否则，该进程生成的输出会输出到当前输出流。
+正在阻塞或忽略
+.Dv SIGTTOU
+信号的进程属于例外，
+允许产生输出且不会发送
+.Dv SIGTTOU
+信号。
+.Pp
+如果设置了
+.Dv NOKERNINFO
+标志，内核在处理
+.Dv STATUS
+字符时不会产生状态消息（参见
+.Dv STATUS
+字符说明）。
+.Ss 特殊控制字符
+特殊控制字符的值由
+.Fa c_cc
+数组定义。
+下表列出了数组索引、对应的特殊字符及系统默认值。
+有关系统默认值的准确列表，
+请参阅头文件
+.Aq Pa ttydefaults.h
+中的定义。
+.Pp
+.Bl -column "Index Name" "Special Character" -offset indent -compact
+.It Em "索引名称	特殊字符	默认值"
+.It Dv VEOF Ta EOF Ta \&^D
+.It Dv VEOL Ta EOL Ta _POSIX_VDISABLE
+.It Dv VEOL2 Ta EOL2 Ta _POSIX_VDISABLE
+.It Dv VERASE Ta ERASE Ta \&^? Ql \&\e177
+.It Dv VWERASE  Ta WERASE Ta \&^W
+.It Dv VKILL Ta KILL Ta \&^U
+.It Dv VREPRINT Ta REPRINT Ta \&^R
+.It Dv VINTR Ta INTR Ta \&^C
+.It Dv VQUIT Ta QUIT Ta \&^\e\e Ql \&\e34
+.It Dv VSUSP Ta SUSP Ta \&^Z
+.It Dv VDSUSP Ta DSUSP Ta \&^Y
+.It Dv VSTART Ta START Ta \&^Q
+.It Dv VSTOP Ta STOP Ta \&^S
+.It Dv VLNEXT Ta LNEXT Ta \&^V
+.It Dv VDISCARD Ta DISCARD Ta \&^O
+.It Dv VMIN Ta --- Ta \&1
+.It Dv VTIME Ta --- Ta \&0
+.It Dv VSTATUS Ta STATUS Ta \&^T
+.El
+.Pp
+如果某个可更改的特殊控制字符（参见
+.Sx 特殊字符
+一节）的值为
+.Dv {_POSIX_VDISABLE}
+常量，则该功能被禁用；
+也就是说，不会将任何输入数据识别为该已禁用的特殊字符。
+如果未设置
+.Dv ICANON
+标志，
+.Dv {_POSIX_VDISABLE}
+的值对于
+.Fa c_cc
+数组中的
+.Dv VMIN
+和
+.Dv VTIME
+表项没有特殊含义。
+.Pp
+在 open() 之后，
+标志和控制字符的初始值根据头文件
+.Aq Pa sys/ttydefaults.h
+中的值进行设置。
+.Sh SEE ALSO
+.Xr tcgetattr 3 ,
+.Xr tcsetattr 3

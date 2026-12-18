@@ -1,0 +1,137 @@
+.\"	$NetBSD: fork.2,v 1.6 1995/02/27 12:32:36 cgd Exp $
+.\"
+.\" Copyright (c) 1980, 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"	@(#)fork.2	8.1 (Berkeley) 6/4/93
+.\"
+.\" Simplified Chinese translation of xnu/bsd/man/man2/fork.2
+.\" Simplified Chinese translation made from tag xnu-12377.121.6 on 2026-12-16
+.Dd June 4, 1993
+.Dt FORK 2
+.Os BSD 4
+.Sh NAME
+.Nm fork
+.Nd 创建新进程
+.Sh SYNOPSIS
+.Fd #include <unistd.h>
+.Ft pid_t
+.Fo fork
+.Fa void
+.Fc
+.Sh DESCRIPTION
+.Fn fork
+会创建一个新进程。
+新进程（子进程）是调用进程（父进程）的精确副本，
+但以下各项除外：
+.Bl -bullet -offset indent
+.It
+子进程拥有唯一的进程 ID。
+.It
+子进程拥有不同的父进程 ID（即父进程的进程 ID）。
+.It
+子进程拥有父进程描述符的独立副本。
+这些描述符引用相同的底层对象，
+例如文件对象中的文件指针由子进程和父进程共享，
+因此子进程中对描述符调用
+.Xr lseek 2
+可能会影响父进程随后的
+.Xr read
+或
+.Xr write
+操作。
+shell 也借此机制为新进程建立标准输入和输出，
+并设置管道。
+.It
+子进程的资源使用量均被设为 0；
+参见
+.Xr setrlimit 2 .
+.El
+.Sh RETURN VALUES
+成功完成时，
+.Fn fork
+向子进程返回 0，
+并向父进程返回子进程的进程 ID。
+否则，
+向父进程返回 -1，
+不会创建子进程，
+且设置全局变量
+.Va errno
+以指示该错误。
+.Sh ERRORS
+.Fn fork
+在以下情况将会失败且不会创建子进程：
+.Bl -tag -width Er
+.\" ==========
+.It Bq Er EAGAIN
+将超出系统对正在运行的进程总数所设定的限制。
+该限制取决于具体配置。
+.\" ==========
+.It Bq Er EAGAIN
+将超出系统对单个用户正在运行进程总数设定的
+.Dv MAXUPRC
+.Pq Aq Pa sys/param.h
+限制。
+.\" ==========
+.It Bq Er ENOMEM
+新进程所需的交换空间不足。
+.El
+.Sh LEGACY SYNOPSIS
+.Fd #include <sys/types.h>
+.Fd #include <unistd.h>
+.Pp
+头文件
+.In sys/types.h
+是必需的。
+.Sh SEE ALSO
+.Xr execve 2 ,
+.Xr sigaction 2 ,
+.Xr wait 2 ,
+.Xr compat 5
+.Sh HISTORY
+.Fn fork
+函数调用最早出现于
+.At v6
+中。
+.Sh CAVEATS
+在子进程中可以执行的操作存在限制。
+为确保完全安全，
+在调用任一 exec 函数之前，
+你应当仅限于执行异步信号安全的操作。
+在调用
+.Fn fork
+之后，
+任何框架或库中的 API（含全局数据符号）均应假定为不安全，
+除非文档明确说明其安全或异步信号安全。
+如果你需要在子进程中使用这些框架，
+你必须调用 exec。
+在这种情况下，
+调用 exec 执行自身是合理的。

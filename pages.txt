@@ -30,3 +30,20 @@ man3/setjmp.3    libplatform  libplatform-375.120.2 man/setjmp.3
 man3/setlocale.3 Libc         Libc-1752.120.2       locale/FreeBSD/setlocale.3
 man3/system.3    Libc         Libc-1752.120.2       stdlib/FreeBSD/system.3
 man7/re_format.7 Libc         Libc-1752.120.2       regex/FreeBSD/re_format.7
+
+# Third batch: low-level I/O, processes and terminal control.
+man2/close.2     xnu          xnu-12377.121.6       bsd/man/man2/close.2
+man2/dup.2       xnu          xnu-12377.121.6       bsd/man/man2/dup.2
+man2/execve.2    xnu          xnu-12377.121.6       bsd/man/man2/execve.2
+man2/fork.2      xnu          xnu-12377.121.6       bsd/man/man2/fork.2
+man2/ioctl.2     xnu          xnu-12377.121.6       bsd/man/man2/ioctl.2
+man2/lseek.2     xnu          xnu-12377.121.6       bsd/man/man2/lseek.2
+man2/open.2      xnu          xnu-12377.121.6       bsd/man/man2/open.2
+man2/pipe.2      xnu          xnu-12377.121.6       bsd/man/man2/pipe.2
+man2/read.2      xnu          xnu-12377.121.6       bsd/man/man2/read.2
+man2/stat.2      xnu          xnu-12377.121.6       bsd/man/man2/stat.2
+man2/wait.2      xnu          xnu-12377.121.6       bsd/man/man2/wait.2
+man2/write.2     xnu          xnu-12377.121.6       bsd/man/man2/write.2
+man3/tcsetattr.3 Libc         Libc-1752.120.2       gen/tcsetattr.3
+man3/ttyname.3   Libc         Libc-1752.120.2       gen/FreeBSD/ttyname.3
+man4/termios.4   xnu          xnu-12377.121.6       bsd/man/man4/termios.4

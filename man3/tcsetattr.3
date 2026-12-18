@@ -1,0 +1,364 @@
+.\" Copyright (c) 1991, 1993
+.\"	The Regents of the University of California.  All rights reserved.
+.\"
+.\" Redistribution and use in source and binary forms, with or without
+.\" modification, are permitted provided that the following conditions
+.\" are met:
+.\" 1. Redistributions of source code must retain the above copyright
+.\"    notice, this list of conditions and the following disclaimer.
+.\" 2. Redistributions in binary form must reproduce the above copyright
+.\"    notice, this list of conditions and the following disclaimer in the
+.\"    documentation and/or other materials provided with the distribution.
+.\" 3. All advertising materials mentioning features or use of this software
+.\"    must display the following acknowledgement:
+.\"	This product includes software developed by the University of
+.\"	California, Berkeley and its contributors.
+.\" 4. Neither the name of the University nor the names of its contributors
+.\"    may be used to endorse or promote products derived from this software
+.\"    without specific prior written permission.
+.\"
+.\" THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+.\" ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+.\" IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+.\" ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+.\" FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+.\" DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+.\" OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+.\" HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+.\" LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+.\" OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+.\" SUCH DAMAGE.
+.\"
+.\"	@(#)tcsetattr.3	8.3 (Berkeley) 1/2/94
+.\" $FreeBSD: src/lib/libc/gen/tcsetattr.3,v 1.9 2001/10/01 16:08:51 ru Exp $
+.\"
+.\" Simplified Chinese translation of Libc/gen/tcsetattr.3
+.\" Simplified Chinese translation made from tag Libc-1752.120.2 on 2026-12-16
+.Dd January 2, 1994
+.Dt TCSETATTR 3
+.Os
+.Sh NAME
+.Nm cfgetispeed ,
+.Nm cfgetospeed ,
+.Nm cfmakeraw ,
+.Nm cfsetispeed ,
+.Nm cfsetospeed ,
+.Nm cfsetspeed ,
+.Nm tcgetattr ,
+.Nm tcsetattr
+.Nd 操作 termios 结构体
+.Sh LIBRARY
+.Lb libc
+.Sh SYNOPSIS
+.In termios.h
+.Ft speed_t
+.Fo cfgetispeed
+.Fa "const struct termios *termios_p"
+.Fc
+.Ft speed_t
+.Fo cfgetospeed
+.Fa "const struct termios *termios_p"
+.Fc
+.Ft void
+.Fo cfmakeraw
+.Fa "struct termios *termios_p"
+.Fc
+.Ft int
+.Fo cfsetispeed
+.Fa "struct termios *termios_p"
+.Fa "speed_t speed"
+.Fc
+.Ft int
+.Fo cfsetospeed
+.Fa "struct termios *termios_p"
+.Fa "speed_t speed"
+.Fc
+.Ft int
+.Fo cfsetspeed
+.Fa "struct termios *termios_p"
+.Fa "speed_t speed"
+.Fc
+.Ft int
+.Fo tcgetattr
+.Fa "int fildes"
+.Fa "struct termios *termios_p"
+.Fc
+.Ft int
+.Fo tcsetattr
+.Fa "int fildes"
+.Fa "int optional_actions"
+.Fa "const struct termios *termios_p"
+.Fc
+.Sh DESCRIPTION
+.Fn cfmakeraw ,
+.Fn tcgetattr
+和
+.Fn tcsetattr
+函数用于获取和设置 termios 结构体。
+.Pp
+.Fn cfgetispeed ,
+.Fn cfsetispeed ,
+.Fn cfgetospeed ,
+.Fn cfsetospeed
+和
+.Fn cfsetspeed
+函数用于获取和设置 termios 结构体中的波特率值。
+如下所述，
+在调用
+.Fn tcsetattr
+函数之前，
+这些函数对终端的作用不会生效，
+也不会检测到所有错误。
+在 termios 结构体中设置并传递给
+.Fn tcsetattr
+的某些波特率值具有特殊含义。
+本手册页将在描述
+.Fn tcsetattr
+函数的部分中讨论这些值。
+.Sh GETTING AND SETTING THE BAUD RATE
+输入和输出波特率位于 termios 结构体中。
+无符号整数类型
+.Li speed_t
+在头文件
+.Aq Pa termios.h
+中通过 typedef 定义。
+该整数的值直接对应于所表示的波特率；
+但定义了以下符号值：
+.Bd -literal
+#define B0	0
+#define B50	50
+#define B75	75
+#define B110	110
+#define B134	134
+#define B150	150
+#define B200	200
+#define B300	300
+#define B600	600
+#define B1200	1200
+#define	B1800	1800
+#define B2400	2400
+#define B4800	4800
+#define B9600	9600
+#define B19200	19200
+#define B38400	38400
+#ifndef _POSIX_C_SOURCE
+#define EXTA	19200
+#define EXTB	38400
+#endif  /*_POSIX_C_SOURCE */
+.Ed
+.Pp
+.Fn cfgetispeed
+函数返回
+.Fa termios_p
+所引用的 termios 结构体中的输入波特率。
+.Pp
+.Fn cfsetispeed
+函数将
+.Fa termios_p
+所引用的 termios 结构体中的输入波特率设为
+.Fa speed
+的值。
+.Pp
+.Fn cfgetospeed
+函数返回
+.Fa termios_p
+所引用的 termios 结构体中的输出波特率。
+.Pp
+.Fn cfsetospeed
+函数将
+.Fa termios_p
+所引用的 termios 结构体中的输出波特率设为
+.Fa speed
+的值。
+.Pp
+.Fn cfsetspeed
+函数将
+.Fa termios_p
+所引用的 termios 结构体中的输入和输出波特率同时设为
+.Fa speed
+的值。
+.Pp
+成功完成时，
+.Fn cfsetispeed ,
+.Fn cfsetospeed
+和
+.Fn cfsetspeed
+函数返回 0。
+否则返回 -1，
+并设置全局变量
+.Va errno
+以指示错误。
+.Sh GETTING AND SETTING THE TERMIOS STATE
+本节介绍用于控制通用终端接口的函数。
+除非针对特定命令另有说明，
+否则禁止后台进程使用这些函数。
+尝试执行这些操作将导致向进程组发送 SIGTTOU 信号。
+如果调用进程正在阻塞或忽略 SIGTTOU 信号，
+则允许该进程执行该操作，
+且不会发送 SIGTTOU 信号。
+.Pp
+在所有这些函数中，
+虽然
+.Fa fildes
+是一个打开的文件描述符，
+但这些函数影响的是底层终端文件，
+而不仅仅是与该特定文件描述符关联的打开文件描述。
+.Pp
+.Fn cfmakeraw
+函数修改存储在 termios 结构体中的标志，
+使其处于禁用所有输入和输出处理
+并具备
+.Dq 原始 I/O 路径
+的状态。
+需要注意的是，
+没有函数可以逆转此效果。
+由于可以重新启用多种处理选项，
+正确的做法是应用程序先使用
+.Fn tcgetattr
+函数保存当前终端状态的快照，
+使用
+.Fn cfmakeraw
+及随后的
+.Fn tcsetattr
+设置原始模式，
+然后再使用保存的状态再次调用
+.Fn tcsetattr
+以恢复先前的终端状态。
+.Pp
+.Fn tcgetattr
+函数将与
+.Fa fildes
+所引用的终端关联的参数复制到
+.Fa termios_p
+所引用的 termios 结构体中。
+允许后台进程调用此函数；
+但终端属性随后可能会被前台进程更改。
+.Pp
+.Fn tcsetattr
+函数根据
+.Fa termios_p
+所引用的 termios 结构体来设置与终端关联的参数。
+.Fa optional_actions
+字段由头文件
+.Aq Pa termios.h
+中指定的以下值进行按位
+.Em or
+组合而成。
+.Bl -tag -width "TCSADRAIN"
+.It Fa TCSANOW
+更改立即生效。
+.It Fa TCSADRAIN
+在写入
+.Fa fildes
+的所有输出均已传输到终端后，
+更改才生效。
+更改影响输出的参数时，
+应使用此
+.Fa optional_actions
+值。
+.It Fa TCSAFLUSH
+在写入
+.Fa fildes
+的所有输出均已传输到终端后，
+更改才生效。
+此外，
+任何已接收但尚未读取的输入都会被丢弃。
+.It Fa TCSASOFT
+如果通过按位
+.Em or
+将此值并入
+.Fa optional_actions
+值中，
+则会忽略
+.Em c_cflag ,
+.Em c_ispeed
+和
+.Em c_ospeed
+字段的值。
+.El
+.Pp
+0 波特率用于终止连接。
+如果向
+.Fn tcsetattr
+函数指定 0 作为输出速率，
+终端上将不再置位调制解调器控制信号，
+从而断开终端连接。
+.Pp
+如果向
+.Fn tcsetattr
+函数指定零作为输入速率，
+输入波特率将被设为与所指定的输出波特率相同的值。
+.Pp
+如果
+.Fn tcsetattr
+无法执行任何请求的更改，
+它将返回 -1 并设置 errno。
+否则，
+它会尽可能执行所有请求的更改。
+如果指定的输入和输出波特率不同且为不受支持的组合，
+则两个波特率均不更改。
+.Pp
+成功完成时，
+.Fn tcgetattr
+和
+.Fn tcsetattr
+函数返回 0。
+否则，
+它们返回 -1 并设置全局变量
+.Va errno
+以指示错误，
+如下所示：
+.Bl -tag -width Er
+.It Bq Er EBADF
+传递给
+.Fn tcgetattr
+或
+.Fn tcsetattr
+的
+.Fa fildes
+参数不是有效的文件描述符。
+.It Bq Er EINTR
+.Fn tcsetattr
+函数被信号中断。
+.It Bq Er EINVAL
+传递给
+.Fn tcsetattr
+函数的
+.Fa optional_actions
+参数无效，
+或试图将 termios 结构体中表示的某个属性更改为不受支持的值。
+.It Bq Er ENOTTY
+与传递给
+.Fn tcgetattr
+或
+.Fn tcsetattr
+的
+.Fa fildes
+参数关联的文件不是终端。
+.El
+.Sh SEE ALSO
+.Xr tcsendbreak 3 ,
+.Xr termios 4
+.Sh STANDARDS
+.Fn cfgetispeed ,
+.Fn cfsetispeed ,
+.Fn cfgetospeed ,
+.Fn cfsetospeed ,
+.Fn tcgetattr
+和
+.Fn tcsetattr
+函数预期符合
+.St -p1003.1-88
+规范。
+.Fn cfmakeraw
+和
+.Fn cfsetspeed
+函数，
+以及
+.Fn tcsetattr
+函数的
+.Li TCSASOFT
+选项，
+均为
+.St -p1003.1-88
+规范的扩展。
